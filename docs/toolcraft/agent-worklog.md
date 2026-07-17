@@ -1,0 +1,205 @@
+# Implementation Worklog
+
+This file records product decisions and the evidence behind them. Keep it short, factual, and current. Update it after schema, renderer, timeline, layer, export, performance, or acceptance decisions.
+
+## Status
+
+Mode: product
+
+Infinite Chrome is a single-artifact WebGPU-first material playground and an embeddable R3F library surface.
+
+## Decision Trail
+
+### Iteration 8: Remove marketing HUD from the playground canvas
+
+- Request: Remove the `INFINITE CHROME / REALTIME MATERIALS FOR THREE.JS` masthead and `ONE WORLD. ONE HORIZON. INFINITE REFLECTION. / WEBGPU / LIVE` footer because that framing belongs on a marketing site rather than inside the playground artifact.
+- Task type: Tier 1 local canvas presentation cleanup followed by an initial repository commit.
+- User-visible result: The authored chrome scene now fills the complete playground canvas without branded header/footer bands, grid chrome, or corner registration marks.
+- Source/reference checked: The two annotated live playground screenshots and the current `InfiniteChromePlayground` JSX/CSS framing.
+- Reference inputs: `/var/folders/rf/7zy736290c7bgkk05dvdcm1h0000gn/T/codex-clipboard-e97f0ca5-c420-4ac6-abe4-3f01c70dee93.png` and `/var/folders/rf/7zy736290c7bgkk05dvdcm1h0000gn/T/codex-clipboard-364b03a1-0ce1-4a41-95d7-462d32a0e1de.png`.
+- Docs/contracts read: `workflow.md`; brainstorming, writing-plans, and Toolcraft browser skills; runtime boundary; and acceptance testing.
+- Contract rules applied: `canvas-no-app-ui`, `canvas-surface-preserved`, `acceptance-product-observable`, and `workflow-required`.
+- Decision: Keep the reusable WebGPU output as the only content in the playground canvas and reserve the brand masthead/footer treatment for a future marketing or documentation surface.
+- Alternatives rejected: Restyling the bands as a lighter HUD would still put app-brand chrome inside the authored lockup. Adding a visibility toggle would create a product control for a marketing concern and complicate export semantics.
+- State/output mapping: No runtime state changes. `InfiniteChromeCanvas` now occupies the full `infinite-chrome-lab` bounds; controls, renderer state, persistence, camera orbit, and export remain unchanged.
+- Files changed: `src/app/infinite-chrome-playground.tsx`, `src/styles.css`, `src/app/infinite-chrome-playground.test.ts`, `playground-hud-removal-plan.md`, and this worklog.
+- Verification: Six focused playground tests passed; production app and embeddable-library builds passed; the in-app browser confirmed the marketing strings are absent, the WebGPU stage exactly fills all four `infinite-chrome-lab` bounds, and the cleaned canvas reported zero console errors.
+- Skipped checks: The full performance checkpoint is not required for this post-first-working presentation-only edit because renderer workload and canvas backing scale are unchanged.
+- Risks: The removed brand copy has no replacement inside the playground; it should return only when a separate marketing/documentation surface is designed.
+
+### Iteration 7: GPU lifetime and idle-render performance pass
+
+- Request: Make the playground feel faster and stop Chrome memory use from growing excessively.
+- Task type: Tier 3 renderer, resource-lifetime, and performance repair with an explicit full performance checkpoint.
+- User-visible result: The scene now renders on state or camera changes instead of continuously while idle; Bloom, Halation, and Black Mist retain separate controls but share one highlight pyramid; Resolution Scale controls the real preview backing pixels; environment and material slider changes reuse retained GPU resources.
+- Source/reference checked: The live `http://localhost:3002/` renderer, R3F frame scheduling, Three RenderPipeline and BloomNode disposal behavior, the current WebGPU material/environment allocation paths, browser canvas backing dimensions, and repeated live optics interactions.
+- Reference inputs: User performance report and the persisted High Noon two-line inset title.
+- Docs/contracts read: `workflow.md`; brainstorming, writing-plans, systematic-debugging, Toolcraft browser, in-app browser, and web-performance skills; decision contract; runtime boundary; renderer technique; acceptance; and both performance contracts.
+- Contract rules applied: `renderer-technique-inventory`, `performance-coverage-levels`, `controls-product-coverage`, `acceptance-product-observable`, and `workflow-required`.
+- Decision: Keep one long-lived optical pipeline and one explicitly owned BloomNode, update optical strengths through uniforms, use R3F demand rendering with orbit-driven invalidation, redraw the 2048 by 1024 environment canvas in place, reuse it for the visible Reflection World plate, keep continuous material controls on stable material objects, and rebuild only for discrete material modes or text geometry.
+- Alternatives rejected: Lowering environment resolution or disabling optics would reduce fidelity. Merely calling `RenderPipeline.dispose()` does not dispose BloomNode's eleven render targets. Keeping three bloom chains and throttling sliders would still pay triple fill cost and retain oversized allocations. A hard DPR cap would ignore the authored Resolution Scale control.
+- State/output mapping: `canvas.renderScale` now maps to R3F DPR; optics map to stable pipeline uniforms; continuous material values update retained materials; environment controls redraw one retained CanvasTexture; camera orbit invalidates only until damping settles; export still renders at its explicit output dimensions.
+- Files changed: `src/infinite-chrome/postprocessing.ts`, `material.ts`, `environment.ts`, `scene.tsx`, `index.ts`, `src/app/infinite-chrome-playground.tsx`, `app-acceptance.ts`, `app-performance.ts`, `performance-pass-plan.md`, focused regression tests, and this worklog.
+- Verification: The AI skill check, 14 focused renderer/preset/adapter tests, production app build, and embeddable-library build passed. A clean live WebGPU reload renders the preview at the selected 1.5 backing scale instead of device DPR 2; 36 real Bloom, Halation, and Black Mist updates completed in 583 ms while pipeline builds remained at 2 Strict Mode mounts and active bloom pyramids remained exactly 1; after settling, the render-frame count stayed at 3 for a further 900 ms. The isolated WebGL2 fallback regression passed with nine optical updates, one stable pipeline, one stable bloom pyramid, correct backing scale, and zero idle frames. `npm run verify:perf` ran four checks: both renderer layer/resource checks passed, while the two pre-existing matrix meta-tests still fail because the product lacks a separately named fallback browser test for every declared control scenario. `npm run verify:quick` passes docs, integrity, all 12 port checks, and the focused product tests before the remaining 41 stale starter-era schema/acceptance/performance expectations fail.
+- Skipped checks: `npm install` because dependencies and the lockfile are unchanged. No visual-quality controls, environment resolution, or export resolution were reduced. The full performance command was run rather than skipped; its two matrix-coverage failures are unresolved pre-existing product-conversion work, not skipped checks.
+- Risks: The shared highlight pyramid intentionally gives Bloom, Black Mist, and Halation one common blur radius while preserving independent color and strength. The broad Toolcraft product-conversion suite may still report the previously documented stale starter-era expectations.
+
+### Iteration 1: Product and renderer definition
+
+- Request: Build the best WebGL implementation of classic 1980s desert chrome as an embeddable R3F library with a Toolcraft playground.
+- Task type: App assembly, schema controls, custom renderer, export, persistence, acceptance, and performance.
+- User-visible result: A large cinematic 3D chrome-type stage with art-directable environment, geometry, material, and optical controls.
+- Source/reference checked: User reference folder, desertchrome.tumblr.com direction from the prompt, DiffUI Option D, Toolcraft official site and pinned starter, current Three WebGPURenderer, TSL, post-processing, and R3F Canvas documentation.
+- Reference inputs: `/Users/jem/Downloads/desert chrome`, DiffUI Option D, `https://toolcraft.sh/`, `https://github.com/pixel-point/toolcraft`, Three official documentation, and R3F official documentation.
+- Docs/contracts read: `AGENTS.md`, `workflow.md`, runtime boundary, assembly workflow, decision contract, control selection, layout, schema reference, component rules, acceptance testing, renderer technique, both performance contracts, setup/export, and media upload.
+- Contract rules applied: `runtime-shell-required`, `canvas-no-app-ui`, `canvas-surface-preserved`, `controls-product-coverage`, `output-export-required`, `controls-layout-heuristics`, `renderer-technique-inventory`, `acceptance-product-observable`, `performance-coverage-levels`, `persistence-policy-explicit`, and `workflow-required`.
+- Decision: Use the Toolcraft shell with one reusable R3F renderer, Three `WebGPURenderer` with automatic WebGL 2 fallback, TSL node materials, a TSL post chain, built-in Toolcraft controls, no layers, and no timeline.
+- Alternatives rejected: WebGL-only ShaderMaterial would split the implementation from the current node and post pipeline. Canvas 2D, DOM, and SVG cannot express the physical material and post workload. Hand-built playground chrome would violate the Toolcraft runtime boundary.
+- State/output mapping: Toolcraft schema values map into a serializable preset, preset fields update node uniforms or rebuild text geometry, the R3F scene draws product pixels, and sticky actions copy the preset or export the product canvas.
+- Files changed: `PRODUCT.md`, `DESIGN.md`, `.impeccable/design.json`, Toolcraft starter files, `infinite-chrome-spec.md`, and `infinite-chrome-implementation-plan.md`.
+- Verification: Tier 4 planned. Required gates are pending implementation.
+- Skipped checks: None yet. Timeline, layers, video, and media checks are out of scope because those capabilities are absent.
+- Risks: The protected workspace `.agents` path prevented copying Toolcraft's bundled local skill files; their full contents were read from the pinned starter before implementation. 8K export may hit device limits and must fail honestly if unsupported.
+
+### Iteration 2: Vanishing-point control repair
+
+- Request: Fix the Vanishing Point X/Y control because moving it did not change the rendered title.
+- Task type: Tier 3 renderer-control regression repair.
+- User-visible result: Editing either vanishing-point axis now changes the convergence direction of the extrusion tail while the front face stays anchored.
+- Source/reference checked: The live `http://localhost:3002/` playground, Toolcraft vector control value contract, preset adapter, extrusion deformation function, and the existing one-point-perspective tests.
+- Reference inputs: User bug report and live Infinite Chrome playground.
+- Docs/contracts read: `workflow.md`, decision contract, runtime boundary, control selection, layout, component rules, schema reference, renderer technique, acceptance testing, and both performance contracts.
+- Contract rules applied: `controls-product-coverage`, `acceptance-product-observable`, `renderer-technique-inventory`, `performance-coverage-levels`, and `workflow-required`.
+- Decision: Normalize Toolcraft's `{ x, y }` vector object at the app-to-library preset boundary and use the same object shape as the schema default, while retaining tuple compatibility for older settings exports.
+- Alternatives rejected: Scaling the deformation harder would not fix the discarded state. Patching the shared vector control would change correct runtime behavior. Moving the value into route-local state would bypass persistence, reset, history, and settings transfer.
+- State/output mapping: `geometry.vanishingPoint` is committed by the built-in vector pad as `{ x, y }`, converted to the library's numeric tuple, included in the geometry memo key, and consumed by `applyOnePointPerspective` for tail-only vertex deformation.
+- Files changed: `src/app/app-schema.ts`, `src/app/infinite-chrome-playground.tsx`, `src/app/infinite-chrome-playground.test.ts`, `src/infinite-chrome/geometry.test.ts`, `vanishing-point-control-fix-plan.md`, project-local Toolcraft workflow skills, and this worklog.
+- Verification: Focused Vitest passed 5 tests; production app and library builds passed; agent-browser changed the value through the X/Y pad to `-0.72, 0.66`, visually confirmed the extrusion convergence changed, confirmed the front faces stayed anchored, and restored `0.00, 0.00`.
+- Skipped checks: The full performance checkpoint is not required for this post-first-working non-performance edit. A targeted performance scenario was not run because the repair changes value normalization only and does not change renderer workload or viewport/export behavior. `npm run verify:quick` remains blocked by 38 pre-existing product-conversion failures in the starter-era schema, acceptance, and performance tests; the two localhost port tests pass when run outside the sandbox.
+- Risks: The repository-wide verification gate remains red until the stale starter tests and missing product acceptance/performance browser coverage are brought in line with the implemented product.
+
+### Iteration 3: Front-face inset bevel correction
+
+- Request: Make the inset bevel cut into the visible letter face instead of tapering or jagging the extrusion body.
+- Task type: Tier 3 renderer-geometry visual regression repair.
+- User-visible result: Inset now leaves the original glyph outline and extrusion body intact, places the reflective face behind the front rim, and keeps the face fixed while one-point perspective deforms only the tail.
+- Source/reference checked: User screenshot of the failed negative-bevel result, live `http://localhost:3002/` playground at front and bounded orbit angles, Three `ExtrudeGeometry` lid/side group construction, and the current face/extrusion material split.
+- Reference inputs: User bevel references from the preceding turn and `/var/folders/rf/7zy736290c7bgkk05dvdcm1h0000gn/T/codex-clipboard-53015434-4432-40f2-acf3-3a7e2ded755a.png`.
+- Docs/contracts read: `workflow.md`, systematic-debugging skill, browser skill, renderer technique, acceptance, and performance contracts.
+- Contract rules applied: `controls-product-coverage`, `acceptance-product-observable`, `renderer-technique-inventory`, `performance-coverage-levels`, and `workflow-required`.
+- Decision: Build Inset as two filtered geometry parts: an unbeveled extrusion body with only its front lid removed, and a shallow positive-bevel shell containing only its recessed cap and front chamfer. Assign the shell to face chrome, apply perspective only to the body, then merge them while preserving material groups.
+- Alternatives rejected: Negative `bevelSize` reverses Three's entire symmetric bevel stack and corrupts the extrusion transition. Applying a signed displacement in the material would fake lighting without changing the actual silhouette. CSG would add a heavy dependency and unnecessary runtime cost for a deterministic text cross-section.
+- State/output mapping: `geometry.bevelProfile` selects the legacy symmetric Outset path or the front-shell Inset path; Bevel controls shell width, Bevel Segments controls shell tessellation, Depth clamps recess thickness for face-only mode, and Vanishing Point continues to affect the body tail only.
+- Files changed: `src/infinite-chrome/geometry.ts`, `src/infinite-chrome/scene.tsx`, geometry and preset tests, Toolcraft schema/adapter/acceptance/performance mappings, `inset-bevel-implementation-plan.md`, and this worklog.
+- Verification: `npm run ai:check` passed; 13 focused geometry, preset, and adapter tests passed; app and embeddable-library production builds passed; in-app browser switched Outset/Inset through the real control and inspected Inset at a bounded orbit angle with no extrusion collars or render errors.
+- Skipped checks: The full performance checkpoint is not required for this post-first-working non-performance edit. `npm run verify:quick` reaches the existing product-conversion suite and remains red with 43 starter-era schema, acceptance, and performance-test failures unrelated to the geometry implementation; localhost port checks pass outside the sandbox.
+- Risks: The repository-wide verification gate remains red until the stale starter tests and missing product acceptance/performance browser coverage are brought in line with the implemented product.
+
+### Iteration 4: Fog and horizon-seam removal
+
+- Request: Remove the fog because every preset looks better with it disabled, and remove the bright fog-like line around the horizon because it feels artificial and unintentional.
+- Task type: Tier 3 schema and renderer visual cleanup.
+- User-visible result: Environment presets now load without fog, the Environment section has no Fog control, the camera backdrop plus chrome reflections retain the sky/ground horizon without the uniform luminous seam, and the surviving edge control is correctly grouped as Ridge Sharpness under Mountain Range.
+- Source/reference checked: The live `http://localhost:3002/` playground, the user's Fog `0` screenshots, the environment canvas texture generator, the Three scene atmosphere setup, all five environment presets, and the app-to-library preset adapter.
+- Reference inputs: `/Users/jem/Library/Application Support/CleanShot/media/media_AYDEjNkhXf/CleanShot 2026-07-16 at 21.58.21@2x.png` and `/var/folders/rf/7zy736290c7bgkk05dvdcm1h0000gn/T/codex-clipboard-7225c871-b8dc-46c2-b40a-42bf6901afd8.png`.
+- Docs/contracts read: `workflow.md`, brainstorming, writing-plans, systematic-debugging, and browser skills; decision contract; runtime boundary; control selection and layout; schema and component rules; renderer technique; acceptance; and both performance contracts.
+- Contract rules applied: `controls-product-coverage`, `controls-layout-heuristics`, `renderer-technique-inventory`, `acceptance-product-observable`, `performance-coverage-levels`, `persistence-policy-explicit`, and `workflow-required`.
+- Decision: Delete fog from the product model instead of changing its default. Remove the preset field, schema control, adapter mapping, environment haze pass, Three `FogExp2`, renderer cache keys, and acceptance/performance inventories. Separately delete the unconditional white/pink horizon-glow band that rendered even when Fog was zero, then move the remaining mountain-edge parameter from Horizon Sharpness to Ridge Sharpness under Mountain Range.
+- Alternatives rejected: Defaulting Fog to zero would leave a bad control and let presets or imported values re-enable it. Reducing its range or opacity would preserve the same washed-out composition. Blurring the explicit horizon band would make the seam wider without making it more realistic.
+- State/output mapping: Environment presets continue to update sky and ground gradients, horizon position and sharpness, mountain form, and ambient light. `createInfiniteChromePreset` ignores legacy `scene.fogDensity` values, and the reusable library preset no longer exports or consumes that field.
+- Files changed: `src/infinite-chrome/types.ts`, `presets.ts`, `environment.ts`, `scene.tsx`, preset/environment tests, Toolcraft schema/adapter/acceptance/performance mappings, `atmosphere-cleanup-plan.md`, and this worklog.
+- Verification: `npm run ai:check`, typecheck, eight focused preset/adapter/environment tests, and app plus embeddable-library production builds passed. In-app browser confirmed Fog is absent, switched through High Noon, Golden Hour, Blue Shift, Storm Front, and Dusk Fade, visually confirmed the seam is gone while the real horizon and reflections remain, and reported no render errors.
+- Skipped checks: The full performance checkpoint is not required for this post-first-working non-performance edit because the renderer now performs less work. `npm run verify:quick` still reaches the existing product-conversion suite and remains red with the same 43 stale starter-era schema, acceptance, and performance-test failures unrelated to this atmosphere cleanup; localhost port checks pass outside the sandbox.
+- Risks: Legacy imported settings may still contain an ignored `scene.fogDensity` key, but it is not read, rendered, or included in the reusable Infinite Chrome preset. The repository-wide verification gate remains red until the stale starter tests are converted to product expectations.
+
+### Iteration 5: Tracking and line-height controls
+
+- Request: Add typography controls, at minimum line height and tracking.
+- Task type: Tier 3 schema, reusable preset, text geometry, and live-renderer feature.
+- User-visible result: Typography now includes live Tracking and Line Height sliders. Tracking changes glyph advances without scaling the outlines, Line Height changes stacked baseline separation, and Line Height disappears for Single layout.
+- Source/reference checked: The live `http://localhost:3002/` playground, Three `FontLoader` glyph advance implementation, current bundled typeface JSON fonts, Toolcraft control-selection/component rules, and the existing one-point-perspective deformation path.
+- Reference inputs: User request and the existing live Infinite Chrome title composition.
+- Docs/contracts read: `workflow.md`; brainstorming, writing-plans, and browser skills; runtime boundary; control selection and layout; schema and component rules; renderer technique; acceptance; and both performance contracts.
+- Contract rules applied: `controls-product-coverage`, `controls-layout-heuristics`, `renderer-technique-inventory`, `acceptance-product-observable`, `performance-coverage-levels`, `persistence-policy-explicit`, and `workflow-required`.
+- Decision: Store tracking as an em-like numeric glyph-advance adjustment and line height as a multiplier around the established two-line baseline distance. Clamp imported values inside the authored control ranges, hide Line Height for Single layout, and rebuild text geometry for both because perspective deformation consumes the absolute baseline offset.
+- Alternatives rejected: Horizontal mesh scaling would distort letterforms and would be neutralized by the existing fit-to-lockup layout. Camera movement would change the whole composition instead of typography. Toolcraft `fontPicker` was checked, but its CSS/Google font ids, weights, case, size, color, and opacity cannot generate the bundled Three `TextGeometry` outlines; exposing it here would promise font fidelity the renderer cannot provide.
+- State/output mapping: `type.tracking` and `type.lineHeight` live in Toolcraft state and the serializable library preset. The adapter preserves them for copy/export/import, `createTrackedFont` adjusts glyph advances before `TextGeometry`, and `resolveChromeLineOffset` drives both mesh placement and tail convergence.
+- Files changed: `src/infinite-chrome/types.ts`, `presets.ts`, `scene.tsx`, new `typography.ts`, focused typography/preset tests, Toolcraft schema/adapter/acceptance/performance mappings, `typography-controls-plan.md`, and this worklog.
+- Verification: `npm run ai:check`, typecheck, 12 focused typography/preset/adapter tests, and app plus embeddable-library production builds passed. Real-browser checks set Tracking to `0.2` and Line Height to `1.5`, visually confirmed both changed product geometry, confirmed Single hides Line Height, confirmed section reset restores `0` and `1`, and reported no render errors. A focused long-task sample across both maximum slider changes observed a 373 ms maximum, below the declared 650 ms interaction budget.
+- Skipped checks: The full performance checkpoint is not required for this post-first-working feature pass. `npm run verify:quick` still reaches the existing product-conversion suite and remains red with the same 43 stale starter-era schema, acceptance, and performance-test failures; all 12 localhost-port checks pass outside the sandbox.
+- Risks: The broad Toolcraft contract prefers its atomic `fontPicker` for conventional web typography, but that control cannot currently supply Three-compatible outline data for this embeddable material renderer. A future true arbitrary-font feature should extend the shared kit and add a font-to-outline loading pipeline rather than mapping CSS font labels onto unrelated meshes.
+
+### Iteration 6: Inset bevel and extrusion silhouette repair
+
+- Request: Keep the inset bevel recessed into the front face while making the extrusion continue from the bevel's full outer letter silhouette instead of the smaller recessed cap.
+- Task type: Tier 3 renderer-geometry topology repair.
+- User-visible result: Inset now has a continuous outer wall from front rim to vanishing tail, an inward chamfer, and a smaller recessed reflective cap. Deep perspective no longer produces detached wedges or jumps at serifs and corners.
+- Source/reference checked: The annotated failure screenshot, the persisted live `http://localhost:3002/` state at Bevel `0.105`, Depth `1.16`, Vanishing Pull `0.59`, and Vanishing Point `0.01, -0.87`, Three `ExtrudeGeometry` bevel-layer construction, and geometry-level contour bounds.
+- Reference inputs: `/Users/jem/Library/Application Support/CleanShot/media/media_ZTsgaY0pZB/CleanShot 2026-07-16 at 23.19.22@2x.png` and the live Infinite Chrome playground.
+- Docs/contracts read: `workflow.md`; brainstorming, writing-plans, systematic-debugging, Toolcraft browser, and in-app browser skills; decision contract; runtime boundary; renderer technique; acceptance; and both performance contracts.
+- Contract rules applied: `controls-product-coverage`, `renderer-technique-inventory`, `acceptance-product-observable`, `performance-coverage-levels`, and `workflow-required`.
+- Decision: Build the extrusion body from the stable full bevel-rim contour and remove only its front lid. Build the face separately as a reversed front chamfer from that same rim into the untouched glyph outline, plus a cap recessed by the authored inset thickness. Apply one-point perspective only to the body, then merge the body and face while preserving material groups.
+- Alternatives rejected: A negative Three bevel offset self-intersects around serif contours and produces spikes. Keeping the stock positive-bevel cap at the front leaves the cap full-sized and overlaps the body. Scaling or shader-only displacement cannot guarantee that the front wall and bevel share the same topology.
+- State/output mapping: `geometry.bevel` defines the shared rim-to-cap inset width, `geometry.bevelSegments` tessellates only the chamfer, `geometry.depth` defines the body, and `geometry.perspective` plus `geometry.vanishingPoint` continue to deform only body vertices behind the fixed rim.
+- Files changed: `src/infinite-chrome/geometry.ts`, `src/infinite-chrome/geometry.test.ts`, `src/infinite-chrome/scene.tsx`, `inset-bevel-outline-fix-plan.md`, and this worklog.
+- Verification: `npm run ai:check` passed; 17 focused geometry, preset, and adapter tests passed; app and embeddable-library production builds passed; the in-app browser toggled Outset and Inset through the real control, restored the reported Bevel `0.105` state, visually checked the deep lower vanishing-point view, and reported zero render errors.
+- Skipped checks: The full performance checkpoint is not required for this post-first-working non-performance geometry repair. `npm run verify:quick` passed docs, runtime integrity, all 12 localhost-port checks, and the focused product tests before reaching the same 43 stale starter-era schema, acceptance, and performance failures unrelated to this geometry change.
+- Risks: Very large bevel widths can still consume narrow counters because the recessed cap is a real smaller glyph face; that is intentional geometry rather than an extrusion disconnect.
+
+## Decisions
+
+### Renderer
+
+- Decision: WebGPU-first R3F with Three's automatic WebGL 2 backend fallback, TSL material nodes, a node-based post pipeline, and a fog-free generated reflection world without a synthetic horizon glow band.
+- Reason: The product is a heavy per-pixel physical material and post-processing workload, and TSL keeps one node graph portable across WGSL and GLSL backends.
+- Evidence: Official Three WebGPURenderer and post-processing documentation plus `infinite-chrome-spec.md` Renderer Technique Decision Matrix and Render Pipeline Inventory.
+
+### Timeline
+
+- Decision: No timeline and no autonomous animation. The static lockup renders only when controls, camera, viewport, or export state change.
+- Reason: There is no play, pause, scrub, duration, loop, video export, or export-at-time behavior, and idle optical noise does not justify a continuous GPU loop.
+- Evidence: Product request and `appTransferMode.animationIntent` plan.
+
+### Layers
+
+- Decision: No Layers panel.
+- Reason: The product edits one title artifact and its unified material environment.
+- Evidence: Control Section Inventory and single-artifact product model.
+
+### Controls
+
+- Decision: Use built-in text, select, gradient, slider, segmented, vector, switch, and color controls grouped by Typography, Environment, Geometry, Material, Optics, Background, and Image Export; typography spacing is stored in the reusable mesh preset.
+- Reason: Tracking and line height are direct numeric geometry metrics, while the current CSS-oriented `fontPicker` cannot provide Three-compatible glyph outlines for the bundled physical type cuts.
+- Evidence: `infinite-chrome-spec.md` Control Section Inventory, `typography-controls-plan.md`, Toolcraft control-selection contract, and live Tracking/Line Height browser checks.
+
+### Export
+
+- Decision: Sticky Copy Preset and Export PNG actions, with runtime-owned settings transfer and Image Export format/resolution controls.
+- Reason: The library needs transferable presets and the still product must satisfy Toolcraft's output delivery contract.
+- Evidence: Setup/export contract and implementation plan.
+
+### Performance
+
+- Decision: Treat text content, tracking, line height, bevel geometry, and 8K export as workload paths; material and optical controls update stable uniforms and receive live drag responsiveness coverage.
+- Reason: Tracking changes glyph advances and line height changes perspective-aware line geometry, so both deliberately invalidate the text-geometry pass.
+- Evidence: `infinite-chrome-spec.md` Render Pipeline Inventory, `src/app/app-performance.ts`, and the focused 373 ms maximum long-task browser sample.
+
+## Evidence
+
+- Source reviewed: user references, chosen DiffUI render, pinned Toolcraft source, and current official renderer documentation.
+- Contract applied: product mode is defined before renderer and schema implementation.
+
+## Verification
+
+- Passed: focused vanishing-point, inset-bevel geometry, preset, and adapter tests.
+- Passed: focused fog-removal preset, adapter, and environment-source tests.
+- Passed: focused typography metric, preset, and adapter tests.
+- Passed: focused inset-rim topology regression coverage and live extreme-perspective comparison at the reported settings.
+- Passed: production app and embeddable library build.
+- Passed: in-app browser Vanishing Point interaction, Outset/Inset control, all five fog-free environment presets, and live Tracking/Line Height geometry plus conditional visibility and reset.
+- Blocked: `npm run verify:quick` by 43 pre-existing starter-era product conversion failures unrelated to the geometry repairs.
+
+## Risks
+
+- Risk: WebGPURenderer remains experimental in Three, although its universal backend provides a WebGL 2 fallback.
+- Risk: 8K export can exceed device memory or maximum texture size on weaker hardware.

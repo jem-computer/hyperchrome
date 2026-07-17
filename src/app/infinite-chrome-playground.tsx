@@ -1,0 +1,211 @@
+import * as React from "react";
+
+import {
+  createToolcraftPngExportCanvas,
+  getToolcraftImageExportSize,
+  shouldIncludeToolcraftPreviewBackground,
+  type ToolcraftState,
+} from "@/toolcraft/runtime";
+import type { ToolcraftPanelActionHandler } from "@/toolcraft/runtime/react";
+import { useToolcraft } from "@/toolcraft/runtime/react";
+import {
+  getInfiniteChromeCaptureController,
+  InfiniteChromeCanvas,
+  getInfiniteChromeEnvironmentPreset,
+  infiniteChromeDefaultPreset,
+  type ChromeGradient,
+  type InfiniteChromePreset,
+} from "@/infinite-chrome";
+
+function stringValue(state: ToolcraftState, target: string, fallback: string): string {
+  return typeof state.values[target] === "string" ? String(state.values[target]) : fallback;
+}
+
+function numberValue(state: ToolcraftState, target: string, fallback: number): number {
+  const value = state.values[target];
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+
+function booleanValue(state: ToolcraftState, target: string, fallback: boolean): boolean {
+  return typeof state.values[target] === "boolean" ? Boolean(state.values[target]) : fallback;
+}
+
+function gradientValue(state: ToolcraftState, target: string, fallback: ChromeGradient): ChromeGradient {
+  const value = state.values[target];
+  if (!value || typeof value !== "object" || !("stops" in value) || !Array.isArray(value.stops)) return fallback;
+  return value as ChromeGradient;
+}
+
+function vectorValue(state: ToolcraftState, target: string, fallback: [number, number]): [number, number] {
+  const value = state.values[target];
+  const components = Array.isArray(value)
+    ? value
+    : value && typeof value === "object" && "x" in value && "y" in value
+      ? [value.x, value.y]
+      : null;
+  if (!components || components.length < 2) return fallback;
+  const x = Number(components[0]);
+  const y = Number(components[1]);
+  return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : fallback;
+}
+
+export function createInfiniteChromePreset(state: ToolcraftState): InfiniteChromePreset {
+  const fallback = infiniteChromeDefaultPreset;
+  return {
+    type: {
+      content: stringValue(state, "type.content", fallback.type.content),
+      family: stringValue(state, "type.family", fallback.type.family) as InfiniteChromePreset["type"]["family"],
+      lineHeight: numberValue(state, "type.lineHeight", fallback.type.lineHeight ?? 1),
+      lineMode: stringValue(state, "type.lineMode", fallback.type.lineMode) as InfiniteChromePreset["type"]["lineMode"],
+      tracking: numberValue(state, "type.tracking", fallback.type.tracking ?? 0),
+    },
+    scene: {
+      ambientIntensity: numberValue(state, "scene.ambientIntensity", fallback.scene.ambientIntensity),
+      background: stringValue(state, "scene.background", fallback.scene.background),
+      backdropMode: stringValue(state, "appearance.plateMode", fallback.scene.backdropMode) as InfiniteChromePreset["scene"]["backdropMode"],
+      groundGradient: gradientValue(state, "scene.groundGradient", fallback.scene.groundGradient),
+      horizon: numberValue(state, "scene.horizon", fallback.scene.horizon),
+      horizonSharpness: numberValue(state, "scene.horizonSharpness", fallback.scene.horizonSharpness),
+      mountainCharacter: numberValue(state, "scene.mountainCharacter", fallback.scene.mountainCharacter),
+      mountainScale: numberValue(state, "scene.mountainScale", fallback.scene.mountainScale),
+      mountainShape: stringValue(state, "scene.mountainShape", fallback.scene.mountainShape) as InfiniteChromePreset["scene"]["mountainShape"],
+      paletteMode: stringValue(state, "scene.paletteMode", fallback.scene.paletteMode) as InfiniteChromePreset["scene"]["paletteMode"],
+      preset: stringValue(state, "scene.preset", fallback.scene.preset),
+      skyGradient: gradientValue(state, "scene.skyGradient", fallback.scene.skyGradient),
+    },
+    geometry: {
+      bevel: numberValue(state, "geometry.bevel", fallback.geometry.bevel),
+      bevelProfile: stringValue(
+        state,
+        "geometry.bevelProfile",
+        fallback.geometry.bevelProfile ?? "outset",
+      ) as NonNullable<InfiniteChromePreset["geometry"]["bevelProfile"]>,
+      bevelSegments: numberValue(state, "geometry.bevelSegments", fallback.geometry.bevelSegments),
+      depth: numberValue(state, "geometry.depth", fallback.geometry.depth),
+      mode: stringValue(state, "geometry.mode", fallback.geometry.mode) as InfiniteChromePreset["geometry"]["mode"],
+      perspective: numberValue(state, "geometry.perspective", fallback.geometry.perspective),
+      vanishingPoint: vectorValue(state, "geometry.vanishingPoint", fallback.geometry.vanishingPoint),
+    },
+    material: {
+      clearcoat: numberValue(state, "material.clearcoat", fallback.material.clearcoat),
+      extrusionColor: stringValue(state, "material.extrusionColor", fallback.material.extrusionColor),
+      extrusionMode: stringValue(state, "material.extrusionMode", fallback.material.extrusionMode) as InfiniteChromePreset["material"]["extrusionMode"],
+      faceMode: stringValue(state, "material.faceMode", fallback.material.faceMode) as InfiniteChromePreset["material"]["faceMode"],
+      roughness: numberValue(state, "material.roughness", fallback.material.roughness),
+      spectralTint: numberValue(state, "material.spectralTint", fallback.material.spectralTint),
+    },
+    optics: {
+      blackMist: numberValue(state, "optics.blackMist", fallback.optics.blackMist),
+      bloom: numberValue(state, "optics.bloom", fallback.optics.bloom),
+      flare: booleanValue(state, "optics.flare", fallback.optics.flare),
+      flareIntensity: numberValue(state, "optics.flareIntensity", fallback.optics.flareIntensity),
+      grain: numberValue(state, "optics.grain", fallback.optics.grain),
+      halation: numberValue(state, "optics.halation", fallback.optics.halation),
+      vignette: numberValue(state, "optics.vignette", fallback.optics.vignette),
+    },
+  };
+}
+
+function downloadCanvas(canvas: HTMLCanvasElement, format: string): Promise<void> {
+  const mimeType = format === "jpg" ? "image/jpeg" : "image/png";
+  const extension = format === "jpg" ? "jpg" : "png";
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error("The browser could not encode the Infinite Chrome image."));
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `infinite-chrome.${extension}`;
+        link.click();
+        URL.revokeObjectURL(url);
+        resolve();
+      },
+      mimeType,
+      format === "jpg" ? 0.96 : undefined,
+    );
+  });
+}
+
+export const handleInfiniteChromePanelAction: ToolcraftPanelActionHandler = async ({
+  action,
+  reportProgress,
+  state,
+}) => {
+  if (action.value === "copy-preset") {
+    reportProgress(0.35);
+    await navigator.clipboard.writeText(JSON.stringify(createInfiniteChromePreset(state), null, 2));
+    reportProgress(1);
+    return;
+  }
+
+  if (action.value !== "export-png") return;
+  const controller = getInfiniteChromeCaptureController();
+  if (!controller) throw new Error("The Infinite Chrome renderer is still warming up.");
+  const format = stringValue(state, "export.image.format", "png");
+  const resolution = stringValue(state, "export.image.resolution", "4k");
+  const includeBackground = shouldIncludeToolcraftPreviewBackground({ state });
+  const size = getToolcraftImageExportSize({ resolution, state });
+  reportProgress(0.18);
+
+  const canvas = await controller.renderAtSize(
+    size.width,
+    size.height,
+    format === "jpg" ? true : includeBackground,
+    (source) =>
+      createToolcraftPngExportCanvas({
+        background: stringValue(state, "scene.background", "#08050F"),
+        includeBackground: format === "jpg" ? true : includeBackground,
+        resolution,
+        state,
+        render: ({ context, cssHeight, cssWidth }) => {
+          context.imageSmoothingEnabled = true;
+          context.imageSmoothingQuality = "high";
+          context.drawImage(source, 0, 0, cssWidth, cssHeight);
+        },
+      }),
+  );
+
+  reportProgress(0.82);
+  await downloadCanvas(canvas, format);
+  reportProgress(1);
+};
+
+export function InfiniteChromePlayground(): React.JSX.Element {
+  const { dispatch, state } = useToolcraft();
+  const environmentId = stringValue(state, "scene.preset", infiniteChromeDefaultPreset.scene.preset);
+  const previousEnvironmentId = React.useRef(environmentId);
+
+  React.useEffect(() => {
+    if (previousEnvironmentId.current === environmentId) return;
+    previousEnvironmentId.current = environmentId;
+    const environment = getInfiniteChromeEnvironmentPreset(environmentId);
+    if (!environment) return;
+
+    for (const [name, value] of Object.entries(environment)) {
+      dispatch({
+        history: "skip",
+        target: `scene.${name}`,
+        type: "controls.setValue",
+        value,
+      });
+    }
+  }, [dispatch, environmentId]);
+
+  const preset = React.useMemo(() => createInfiniteChromePreset(state), [state]);
+  const includeBackground = shouldIncludeToolcraftPreviewBackground({ state });
+
+  return (
+    <div className="infinite-chrome-lab">
+      <InfiniteChromeCanvas
+        className="infinite-chrome-stage"
+        includeBackground={includeBackground}
+        preset={preset}
+        renderScale={numberValue(state, "canvas.renderScale", 1.5)}
+      />
+    </div>
+  );
+}

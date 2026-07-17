@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-07-16T23:20:00.000Z",
+  "title": "Design System: Infinite Chrome",
+  "extensions": {
+    "colorMeta": {
+      "furnace-void": { "role": "neutral", "displayName": "Furnace Void", "canonical": "#070808", "tonalRamp": ["#070808", "#121415", "#222527", "#3A3E40", "#5B6062", "#858A8C", "#B9BDBE", "#ECEEEE"] },
+      "warm-phosphor": { "role": "primary", "displayName": "Warm Phosphor", "canonical": "#EAE0CB", "tonalRamp": ["#201C15", "#3E372A", "#605542", "#84765D", "#AA997B", "#CABC9F", "#EAE0CB", "#F8F3E8"] },
+      "oxidized-sky": { "role": "secondary", "displayName": "Oxidized Sky", "canonical": "#87ACD2", "tonalRamp": ["#101C28", "#19354E", "#295172", "#3E6E96", "#5E8DB7", "#87ACD2", "#B6CDE3", "#E8F0F7"] },
+      "sun-gold": { "role": "primary", "displayName": "Sun Gold", "canonical": "#DCA640", "tonalRamp": ["#231804", "#49330A", "#715012", "#996D1D", "#BD892B", "#DCA640", "#EBC777", "#F8E8BC"] }
+    },
+    "typographyMeta": {
+      "title": { "displayName": "Instrument Title", "purpose": "Product identity and major destinations." },
+      "body": { "displayName": "Compact Body", "purpose": "Short explanations and preset names." },
+      "label": { "displayName": "Mono Label", "purpose": "Parameters, units, tabs, and status data." }
+    },
+    "shadows": [
+      { "name": "canvas-falloff", "value": "0 0 80px rgba(220, 166, 64, 0.05)", "purpose": "Barely visible atmosphere around the rendered artifact." },
+      { "name": "focus-emission", "value": "0 0 0 1px #EAE0CB, 0 0 16px rgba(135, 172, 210, 0.18)", "purpose": "Keyboard focus on active controls." }
+    ],
+    "motion": [
+      { "name": "state", "value": "180ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Control state transitions." },
+      { "name": "panel", "value": "240ms cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Responsive panel changes." }
+    ],
+    "breakpoints": [
+      { "name": "compact", "value": "760px" },
+      { "name": "workstation", "value": "1120px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The rare high-contrast action used for copying or exporting a preset.",
+      "html": "<button class=\"ds-btn-primary\">COPY PRESET</button>",
+      "css": ".ds-btn-primary { background:#EAE0CB; color:#070808; padding:10px 14px; border:1px solid #EAE0CB; border-radius:3px; font:500 10px/1.2 'JetBrains Mono', monospace; letter-spacing:.08em; transition:background 180ms cubic-bezier(.16,1,.3,1), box-shadow 180ms cubic-bezier(.16,1,.3,1); } .ds-btn-primary:hover { background:#DCA640; } .ds-btn-primary:focus-visible { outline:none; box-shadow:0 0 0 1px #EAE0CB,0 0 16px rgba(135,172,210,.18); }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "A compact instrument action for secondary commands.",
+      "html": "<button class=\"ds-btn-quiet\">RESET</button>",
+      "css": ".ds-btn-quiet { background:#0C0E0F; color:#EAE0CB; padding:8px 10px; border:1px solid #302F2B; border-radius:3px; font:500 10px/1.2 'JetBrains Mono', monospace; letter-spacing:.08em; } .ds-btn-quiet:hover { border-color:#85817B; } .ds-btn-quiet:focus-visible { outline:none; box-shadow:0 0 0 1px #EAE0CB,0 0 16px rgba(135,172,210,.18); }"
+    },
+    {
+      "name": "Panel Tabs",
+      "kind": "nav",
+      "description": "The four material domains arranged as a compact tab rail.",
+      "html": "<nav class=\"ds-tabs\"><button class=\"ds-tab ds-active\">ENVIRONMENT</button><button class=\"ds-tab\">GEOMETRY</button><button class=\"ds-tab\">MATERIAL</button><button class=\"ds-tab\">OPTICS</button></nav>",
+      "css": ".ds-tabs { display:flex; gap:16px; border-bottom:1px solid #302F2B; } .ds-tab { position:relative; border:0; background:transparent; color:#85817B; padding:10px 0; font:500 10px/1.2 'JetBrains Mono', monospace; letter-spacing:.08em; } .ds-tab:hover { color:#EAE0CB; } .ds-tab:focus-visible { outline:1px solid #EAE0CB; outline-offset:3px; } .ds-active { color:#EAE0CB; } .ds-active::after { content:''; position:absolute; left:0; right:0; bottom:-1px; height:1px; background:#87ACD2; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Airbrush Material Instrument",
+    "overview": "Infinite Chrome pairs the disciplined density of an optical instrument with the impossible physical drama of an airbrushed 1980s poster. The interface recedes into a smoked-black perimeter so the render reads first, but every control remains exact, legible, and close at hand.",
+    "keyCharacteristics": ["A nearly black uninterrupted canvas", "Thin structural borders and compact tabbed controls", "Warm instrument typography with restrained blue and gold signals", "Material spectacle concentrated in the WebGL render"],
+    "rules": [
+      { "name": "The Reflected Color Rule", "body": "Saturated color belongs inside the material render or in controls that directly edit that color.", "section": "colors" },
+      { "name": "The One Artifact Rule", "body": "Only the WebGL object gets display typography.", "section": "typography" },
+      { "name": "The Light Belongs to the Material Rule", "body": "UI elevation never competes with bloom, flare, halation, or reflected highlights.", "section": "elevation" }
+    ],
+    "dos": ["Do keep the WebGL stage visually dominant.", "Do start with the dazzling quality profile and adapt to actual capability."],
+    "donts": ["Don't use glossy trap-mixtape chrome or one-gradient Photoshop effects.", "Don't use generic synthwave grids, purple cyberpunk neon, or liquid-glass UI tropes.", "Don't put bloom or glow around ordinary interface components."]
+  }
+}

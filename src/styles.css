@@ -1,0 +1,175 @@
+@import "tailwindcss";
+@source ".";
+@source "./toolcraft/ui";
+@source "./toolcraft/runtime";
+@import "tw-animate-css";
+@import "@fontsource-variable/inter";
+@import "@/toolcraft/ui/styles.css";
+@import "@/toolcraft/runtime/styles.css";
+
+@theme {
+  --spacing-field-control: 0.3125rem;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 0.875rem;
+  --text-xs-plus: 0.8125rem;
+  --text-xs-plus--line-height: 1.125rem;
+  --font-sans: "Inter Variable", sans-serif;
+  --font-mono:
+    ui-monospace, "SFMono-Regular", "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --radius-xs: 0.125rem;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant focus-visible (&:is([data-focus-visible-mode="keyboard"] *):focus-visible);
+
+:root {
+  --background: #050605;
+  --foreground: #ebe4d5;
+  --card: #0d0f0d;
+  --card-foreground: #eee7d8;
+  --popover: #0f100e;
+  --popover-foreground: #eee7d8;
+  --link: #d8a252;
+  --primary: #c88c35;
+  --primary-foreground: #100d08;
+  --secondary: #1a1914;
+  --secondary-foreground: #ded5c4;
+  --muted: #1b1c19;
+  --muted-foreground: #999588;
+  --accent: #d09a47;
+  --accent-foreground: #100d08;
+  --inspect: #9149f5;
+  --attention: #ea733a;
+  --attention-foreground: oklch(0.145 0 0);
+  --destructive: hsl(0 84% 60%);
+  --destructive-foreground: var(--foreground);
+  --border: #343227;
+  --input: #403c2e;
+  --ring: #d09a47;
+  --radius: 0.1875rem;
+  --button-radius-xs: 0.125rem;
+  --button-radius-sm: 0.25rem;
+  --button-radius-md: 0.375rem;
+  --button-radius-lg: 0.5rem;
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+    box-sizing: border-box;
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+
+  html {
+    font-family: var(--font-sans);
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-optical-sizing: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  min-height: 100%;
+}
+
+#root {
+  overflow: clip;
+}
+
+input,
+button {
+  font-family: inherit;
+}
+
+.infinite-chrome-stage {
+  position: absolute !important;
+  inset: 0;
+  height: 100% !important;
+  overflow: hidden;
+  background: #050605;
+}
+
+.infinite-chrome-stage canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+}
+
+.infinite-chrome-app [data-slot="panel-host"] {
+  background: color-mix(in srgb, #0b0d0b 97%, transparent);
+  border-color: #3b382b;
+  backdrop-filter: none;
+  box-shadow: -16px 0 48px rgb(0 0 0 / 42%), inset 1px 0 rgb(223 170 81 / 8%);
+}
+
+.infinite-chrome-app [data-slot="panel-host"] [aria-pressed="true"] {
+  border-color: #8c672e;
+  background: linear-gradient(180deg, #2c281d, #1d1b15);
+  color: #f2d8aa;
+  box-shadow: inset 0 0 0 1px rgb(235 180 89 / 13%), 0 0 18px rgb(209 147 55 / 7%);
+}
+
+.infinite-chrome-app [data-slot="panel-host"] [role="switch"][data-state="checked"] {
+  background: #b77d2f;
+}
+
+.infinite-chrome-app [data-toolcraft-control-target="scene.preset"] img {
+  filter: saturate(0.82) contrast(1.06);
+}
+
+.infinite-chrome-app [data-toolcraft-control-target="scene.preset"] [aria-pressed="true"] img {
+  filter: saturate(1.08) contrast(1.08);
+}
+
+.infinite-chrome-app [data-slot="panel-host"] button,
+.infinite-chrome-app [data-slot="panel-host"] input,
+.infinite-chrome-app [data-slot="panel-host"] [role="combobox"] {
+  border-radius: 2px;
+}
+
+.infinite-chrome-lab {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: #050605;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--foreground) 10%, transparent) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+*::-webkit-scrollbar-track,
+*::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  min-height: 2.75rem;
+  border: 0 solid transparent;
+  border-radius: 999px;
+  background-color: color-mix(in oklab, var(--foreground) 10%, transparent);
+  background-clip: padding-box;
+}

@@ -1,0 +1,63 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+import type { ToolcraftState } from "@/toolcraft/runtime";
+
+import { createInfiniteChromePreset } from "./infinite-chrome-playground";
+
+function stateWithValues(values: Record<string, unknown>): ToolcraftState {
+  return { values } as unknown as ToolcraftState;
+}
+
+describe("createInfiniteChromePreset", () => {
+  it("keeps marketing masthead and footer copy out of the playground canvas", () => {
+    const source = readFileSync(new URL("./infinite-chrome-playground.tsx", import.meta.url), "utf8");
+
+    expect(source).not.toContain("REALTIME MATERIALS FOR THREE.JS");
+    expect(source).not.toContain("ONE WORLD. ONE HORIZON. INFINITE REFLECTION.");
+    expect(source).not.toContain("WEBGPU / LIVE");
+  });
+
+  it("maps typography spacing into the reusable renderer preset", () => {
+    const preset = createInfiniteChromePreset(stateWithValues({
+      "type.tracking": 0.125,
+      "type.lineHeight": 1.32,
+    }));
+
+    expect(preset.type.tracking).toBe(0.125);
+    expect(preset.type.lineHeight).toBe(1.32);
+  });
+
+  it("maps the inset bevel profile into the reusable renderer preset", () => {
+    const preset = createInfiniteChromePreset(stateWithValues({
+      "geometry.bevelProfile": "inset",
+    }));
+
+    expect(preset.geometry.bevelProfile).toBe("inset");
+  });
+
+  it("maps Toolcraft vector objects into the renderer vanishing point", () => {
+    const preset = createInfiniteChromePreset(stateWithValues({
+      "geometry.vanishingPoint": { x: "0.64", y: "-0.37" },
+    }));
+
+    expect(preset.geometry.vanishingPoint).toEqual([0.64, -0.37]);
+  });
+
+  it("keeps tuple compatibility for imported legacy settings", () => {
+    const preset = createInfiniteChromePreset(stateWithValues({
+      "geometry.vanishingPoint": [-0.25, 0.8],
+    }));
+
+    expect(preset.geometry.vanishingPoint).toEqual([-0.25, 0.8]);
+  });
+
+  it("drops legacy fog values instead of exporting or rendering them", () => {
+    const preset = createInfiniteChromePreset(stateWithValues({
+      "scene.fogDensity": 0.7,
+    }));
+
+    expect("fogDensity" in preset.scene).toBe(false);
+  });
+});
