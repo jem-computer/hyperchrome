@@ -1,6 +1,7 @@
 import { Outlet, createRootRoute, createRoute } from "@tanstack/react-router";
 
 import { AppHome } from "./index";
+import { InfiniteChromeLibraryShowcase } from "../app/infinite-chrome-library-showcase";
 
 function RootLayout(): React.JSX.Element {
   return <Outlet />;
@@ -16,4 +17,10 @@ const indexRoute = createRoute({
   path: "/",
 });
 
-export const routeTree = rootRoute.addChildren([indexRoute]);
+const libraryRoute = createRoute({
+  component: InfiniteChromeLibraryShowcase,
+  getParentRoute: () => rootRoute,
+  path: "/library",
+});
+
+export const routeTree = rootRoute.addChildren([indexRoute, libraryRoute]);

@@ -253,6 +253,7 @@ export function InfiniteChromePlayground(): React.JSX.Element {
         previewBackdrop="canvas"
         previewVignette="external"
         reflectionTexture={reflectionTexture}
+        registerGlobalCapture
         renderScale={numberValue(state, "canvas.renderScale", 1.5)}
       />
     </div>

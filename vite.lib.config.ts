@@ -6,6 +6,7 @@ import { defineConfig } from "vite";
 const rootDir = path.dirname(fileURLToPath(import.meta.url));
 
 export default defineConfig({
+  publicDir: false,
   resolve: {
     alias: {
       "@": path.resolve(rootDir, "src"),
@@ -13,8 +14,8 @@ export default defineConfig({
     },
   },
   build: {
-    emptyOutDir: false,
-    outDir: "dist/lib",
+    emptyOutDir: true,
+    outDir: "dist/package",
     lib: {
       entry: path.resolve(rootDir, "src/infinite-chrome/index.ts"),
       fileName: "infinite-chrome",
