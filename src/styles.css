@@ -104,6 +104,11 @@ button {
   background: #050605;
 }
 
+.infinite-chrome-lab[data-full-bleed-preview],
+.infinite-chrome-stage[data-preview-backdrop="external"] {
+  background: transparent;
+}
+
 .infinite-chrome-stage canvas {
   display: block;
   width: 100% !important;

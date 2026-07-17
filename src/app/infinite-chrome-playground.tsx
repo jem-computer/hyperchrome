@@ -9,13 +9,18 @@ import {
 import type { ToolcraftPanelActionHandler } from "@/toolcraft/runtime/react";
 import { useToolcraft } from "@/toolcraft/runtime/react";
 import {
+  createDesertEnvironmentTexture,
+  createStarscapeTexture,
   getInfiniteChromeCaptureController,
   InfiniteChromeCanvas,
   getInfiniteChromeEnvironmentPreset,
   infiniteChromeDefaultPreset,
+  updateDesertEnvironmentTexture,
   type ChromeGradient,
   type InfiniteChromePreset,
 } from "@/infinite-chrome";
+
+import { InfiniteChromePreviewBleed } from "./infinite-chrome-preview-bleed";
 
 function stringValue(state: ToolcraftState, target: string, fallback: string): string {
   return typeof state.values[target] === "string" ? String(state.values[target]) : fallback;
@@ -176,6 +181,7 @@ export const handleInfiniteChromePanelAction: ToolcraftPanelActionHandler = asyn
 
 export function InfiniteChromePlayground(): React.JSX.Element {
   const { dispatch, state } = useToolcraft();
+  const labRef = React.useRef<HTMLDivElement>(null);
   const environmentId = stringValue(state, "scene.preset", infiniteChromeDefaultPreset.scene.preset);
   const previousEnvironmentId = React.useRef(environmentId);
 
@@ -197,13 +203,53 @@ export function InfiniteChromePlayground(): React.JSX.Element {
 
   const preset = React.useMemo(() => createInfiniteChromePreset(state), [state]);
   const includeBackground = shouldIncludeToolcraftPreviewBackground({ state });
+  const reflectionTexture = React.useMemo(
+    () => createDesertEnvironmentTexture(preset, true),
+    [],
+  );
+  const environmentKey = JSON.stringify({
+    background: preset.scene.background,
+    groundGradient: preset.scene.groundGradient,
+    horizon: preset.scene.horizon,
+    horizonSharpness: preset.scene.horizonSharpness,
+    mountainCharacter: preset.scene.mountainCharacter,
+    mountainScale: preset.scene.mountainScale,
+    mountainShape: preset.scene.mountainShape,
+    paletteMode: preset.scene.paletteMode,
+    preset: preset.scene.preset,
+    skyGradient: preset.scene.skyGradient,
+  });
+  const environmentPreset = React.useMemo(() => preset, [environmentKey]);
+  const starscapeTexture = React.useMemo(
+    () => preset.scene.backdropMode === "starscape" ? createStarscapeTexture() : null,
+    [preset.scene.backdropMode],
+  );
+  const backdropTexture = starscapeTexture ?? reflectionTexture;
+
+  React.useLayoutEffect(() => {
+    updateDesertEnvironmentTexture(reflectionTexture, environmentPreset, true);
+  }, [environmentPreset, reflectionTexture]);
+
+  React.useEffect(() => () => reflectionTexture.dispose(), [reflectionTexture]);
+  React.useEffect(() => () => starscapeTexture?.dispose(), [starscapeTexture]);
 
   return (
-    <div className="infinite-chrome-lab">
+    <div className="infinite-chrome-lab" data-full-bleed-preview ref={labRef}>
+      <InfiniteChromePreviewBleed
+        anchorRef={labRef}
+        enabled={includeBackground}
+        redrawKey={`${environmentKey}:${preset.scene.backdropMode}`}
+        texture={backdropTexture}
+        vignette={preset.optics.vignette}
+      />
       <InfiniteChromeCanvas
+        backdropTexture={backdropTexture}
         className="infinite-chrome-stage"
         includeBackground={includeBackground}
         preset={preset}
+        previewBackdrop="canvas"
+        previewVignette="external"
+        reflectionTexture={reflectionTexture}
         renderScale={numberValue(state, "canvas.renderScale", 1.5)}
       />
     </div>

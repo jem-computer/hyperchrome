@@ -19,6 +19,16 @@ describe("createInfiniteChromePreset", () => {
     expect(source).not.toContain("WEBGPU / LIVE");
   });
 
+  it("shares one environment texture between the chrome renderer and full-bleed preview", () => {
+    const source = readFileSync(new URL("./infinite-chrome-playground.tsx", import.meta.url), "utf8");
+
+    expect(source).toContain("<InfiniteChromePreviewBleed");
+    expect(source).toContain("texture={backdropTexture}");
+    expect(source).toContain('previewBackdrop="canvas"');
+    expect(source).toContain('previewVignette="external"');
+    expect(source).toContain("reflectionTexture={reflectionTexture}");
+  });
+
   it("maps typography spacing into the reusable renderer preset", () => {
     const preset = createInfiniteChromePreset(stateWithValues({
       "type.tracking": 0.125,

@@ -41,6 +41,19 @@ type ChromeLineLayout = {
 };
 type EdgeGlintPoint = [number, number, number];
 
+function fitBackdropToCamera(
+  mesh: THREE.Mesh,
+  camera: THREE.PerspectiveCamera,
+  aspect = camera.aspect,
+): void {
+  const distance = 28;
+  const direction = camera.getWorldDirection(new THREE.Vector3());
+  const height = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * distance;
+  mesh.position.copy(camera.position).add(direction.multiplyScalar(distance));
+  mesh.quaternion.copy(camera.quaternion);
+  mesh.scale.set(height * aspect * 1.006, height * 1.006, 1);
+}
+
 function splitTitle(preset: InfiniteChromePreset): string[] {
   const content = preset.type.content.trim().replace(/\s+/g, " ") || "DESERT CHROME";
   if (preset.type.lineMode === "single") return [content];
@@ -378,22 +391,29 @@ function BoundedCameraOrbit(): null {
 }
 
 function ChromeEnvironment({
+  backdropRef,
   backdropTexture,
   environmentTexture,
   includeBackground,
+  previewBackdrop,
   preset,
 }: {
+  backdropRef: React.RefObject<THREE.Mesh | null>;
   backdropTexture?: THREE.Texture | null;
   environmentTexture: THREE.Texture;
   includeBackground: boolean;
+  previewBackdrop: "canvas" | "external";
   preset: InfiniteChromePreset;
 }): React.JSX.Element | null {
   const scene = useThree((state) => state.scene) as THREE.Scene;
+  const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
   const invalidate = useThree((state) => state.invalidate);
 
   React.useEffect(() => {
     scene.environment = environmentTexture;
-    scene.background = includeBackground ? new THREE.Color(preset.scene.background) : null;
+    scene.background = includeBackground && previewBackdrop === "canvas"
+      ? new THREE.Color(preset.scene.background)
+      : null;
     scene.backgroundBlurriness = 0.018;
     scene.environmentIntensity = 2.35;
     scene.fog = null;
@@ -403,18 +423,36 @@ function ChromeEnvironment({
       scene.background = null;
       scene.fog = null;
     };
-  }, [environmentTexture, includeBackground, invalidate, preset.scene.background, scene]);
+  }, [environmentTexture, includeBackground, invalidate, preset.scene.background, previewBackdrop, scene]);
+
+  useFrame(() => {
+    if (backdropRef.current) fitBackdropToCamera(backdropRef.current, camera);
+  }, 0);
 
   if (!includeBackground || !backdropTexture) return null;
   return (
-    <mesh position={[-1.1, 0, -3]} scale={[17.4, 10.2, 1]} renderOrder={-10}>
+    <mesh
+      ref={backdropRef}
+      renderOrder={-10}
+      visible={previewBackdrop === "canvas"}
+    >
       <planeGeometry args={[1, 1]} />
       <meshBasicMaterial map={backdropTexture} color="#F3EEE4" toneMapped={false} fog={false} />
     </mesh>
   );
 }
 
-function PostProcessing({ includeBackground, preset }: { includeBackground: boolean; preset: InfiniteChromePreset }): null {
+function PostProcessing({
+  backdropRef,
+  includeBackground,
+  preset,
+  previewVignette,
+}: {
+  backdropRef: React.RefObject<THREE.Mesh | null>;
+  includeBackground: boolean;
+  preset: InfiniteChromePreset;
+  previewVignette: "canvas" | "external";
+}): null {
   const { gl, scene, camera, size } = useThree();
   const invalidate = useThree((state) => state.invalidate);
   const renderer = gl as unknown as THREE.WebGPURenderer;
@@ -426,8 +464,9 @@ function PostProcessing({ includeBackground, preset }: { includeBackground: bool
 
   React.useEffect(() => {
     updateInfiniteChromeOpticalPipeline(opticalPipeline, preset);
+    if (previewVignette === "external") opticalPipeline.uniforms.vignette.value = 0;
     invalidate();
-  }, [invalidate, opticalPipeline, preset.optics]);
+  }, [invalidate, opticalPipeline, preset.optics, previewVignette]);
 
   React.useEffect(() => {
     registerInfiniteChromeCaptureController({
@@ -437,13 +476,30 @@ function PostProcessing({ includeBackground, preset }: { includeBackground: bool
         const perspective = camera as THREE.PerspectiveCamera;
         const oldAspect = perspective.aspect;
         const oldBackground = (scene as THREE.Scene).background;
+        const oldBackdropVisible = backdropRef.current?.visible;
+        const oldBackdropPosition = backdropRef.current?.position.clone();
+        const oldBackdropQuaternion = backdropRef.current?.quaternion.clone();
+        const oldBackdropScale = backdropRef.current?.scale.clone();
+        const oldVignette = opticalPipeline.uniforms.vignette.value;
         renderer.setPixelRatio(1);
         renderer.setSize(width, height, false);
         perspective.aspect = width / height;
         perspective.updateProjectionMatrix();
+        if (backdropRef.current) {
+          backdropRef.current.visible = showBackground;
+          fitBackdropToCamera(backdropRef.current, perspective, width / height);
+        }
         if (!showBackground) (scene as THREE.Scene).background = null;
+        opticalPipeline.uniforms.vignette.value = preset.optics.vignette;
         await pipeline.renderAsync();
         const result = read(renderer.domElement);
+        if (backdropRef.current && oldBackdropVisible !== undefined) {
+          backdropRef.current.visible = oldBackdropVisible;
+          if (oldBackdropPosition) backdropRef.current.position.copy(oldBackdropPosition);
+          if (oldBackdropQuaternion) backdropRef.current.quaternion.copy(oldBackdropQuaternion);
+          if (oldBackdropScale) backdropRef.current.scale.copy(oldBackdropScale);
+        }
+        opticalPipeline.uniforms.vignette.value = oldVignette;
         (scene as THREE.Scene).background = includeBackground ? oldBackground : null;
         renderer.setPixelRatio(oldPixelRatio);
         renderer.setSize(oldSize.x, oldSize.y, false);
@@ -454,7 +510,7 @@ function PostProcessing({ includeBackground, preset }: { includeBackground: bool
       },
     });
     return () => registerInfiniteChromeCaptureController(null);
-  }, [camera, includeBackground, pipeline, renderer, scene, size]);
+  }, [backdropRef, camera, includeBackground, opticalPipeline, pipeline, preset.optics.vignette, renderer, scene, size]);
 
   React.useEffect(
     () => () => disposeInfiniteChromeOpticalPipeline(opticalPipeline, renderer),
@@ -473,11 +529,15 @@ function ChromeScene({
   backdropTexture: injectedBackdropTexture,
   includeBackground,
   preset,
+  previewBackdrop,
+  previewVignette,
   reflectionTexture: injectedReflectionTexture,
 }: {
   backdropTexture?: THREE.Texture;
   includeBackground: boolean;
   preset: InfiniteChromePreset;
+  previewBackdrop: "canvas" | "external";
+  previewVignette: "canvas" | "external";
   reflectionTexture?: THREE.Texture;
 }): React.JSX.Element {
   const fonts = React.useMemo(() => {
@@ -489,6 +549,7 @@ function ChromeScene({
     };
   }, []);
   const font = fonts[preset.type.family];
+  const backdropRef = React.useRef<THREE.Mesh>(null);
   const invalidate = useThree((state) => state.invalidate);
   const environmentKey = JSON.stringify({
     background: preset.scene.background,
@@ -515,8 +576,9 @@ function ChromeScene({
     ?? (preset.scene.backdropMode === "environment" ? environmentTexture : generatedStarscapeTexture);
 
   React.useEffect(() => {
-    if (!generatedReflectionTexture) return;
-    updateDesertEnvironmentTexture(generatedReflectionTexture, preset, true);
+    if (generatedReflectionTexture) {
+      updateDesertEnvironmentTexture(generatedReflectionTexture, preset, true);
+    }
     invalidate();
   }, [environmentKey, generatedReflectionTexture, invalidate]);
 
@@ -533,10 +595,12 @@ function ChromeScene({
   return (
     <>
       <ChromeEnvironment
+        backdropRef={backdropRef}
         backdropTexture={backdropTexture}
         environmentTexture={environmentTexture}
         includeBackground={includeBackground}
         preset={preset}
+        previewBackdrop={previewBackdrop}
       />
       <BoundedCameraOrbit />
       <ambientLight intensity={preset.scene.ambientIntensity} />
@@ -544,7 +608,12 @@ function ChromeScene({
       <pointLight position={[4.8, 2.1, 5]} intensity={24} color="#FFD08A" distance={14} decay={2} />
       <pointLight position={[-4, -2.8, 3]} intensity={18} color="#B56B32" distance={12} decay={2} />
       <ChromeText font={font} preset={preset} reflectionTexture={environmentTexture} />
-      <PostProcessing includeBackground={includeBackground} preset={preset} />
+      <PostProcessing
+        backdropRef={backdropRef}
+        includeBackground={includeBackground}
+        preset={preset}
+        previewVignette={previewVignette}
+      />
     </>
   );
 }
@@ -554,6 +623,8 @@ export function InfiniteChromeCanvas({
   className,
   includeBackground = true,
   preset,
+  previewBackdrop = "canvas",
+  previewVignette = "canvas",
   reflectionTexture,
   renderScale = 1.5,
 }: InfiniteChromeCanvasProps): React.JSX.Element {
@@ -561,6 +632,7 @@ export function InfiniteChromeCanvas({
     <div
       className={className}
       data-infinite-chrome-output
+      data-preview-backdrop={previewBackdrop}
       data-toolcraft-product-output
       style={{ cursor: "grab", height: "100%", minHeight: 240, overflow: "hidden", position: "relative", touchAction: "none", width: "100%" }}
     >
@@ -586,6 +658,8 @@ export function InfiniteChromeCanvas({
             backdropTexture={backdropTexture}
             includeBackground={includeBackground}
             preset={preset}
+            previewBackdrop={previewBackdrop}
+            previewVignette={previewVignette}
             reflectionTexture={reflectionTexture}
           />
         </React.Suspense>
@@ -600,6 +674,10 @@ export type InfiniteChromeCanvasProps = {
   className?: string;
   includeBackground?: boolean;
   preset: InfiniteChromePreset;
+  /** Use `external` when a host composites the visible camera plate behind this alpha canvas. Export capture still renders the plate. */
+  previewBackdrop?: "canvas" | "external";
+  /** Use `external` when the host applies the vignette across a larger full-bleed preview surface. */
+  previewVignette?: "canvas" | "external";
   /** Optional equirectangular world used only for reflections, lighting, and material response. */
   reflectionTexture?: THREE.Texture;
   /** Live preview pixel density. Export dimensions are controlled separately by the capture API. */
