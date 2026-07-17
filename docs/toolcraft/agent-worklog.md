@@ -10,6 +10,23 @@ Infinite Chrome is a single-artifact WebGPU-first material playground and an emb
 
 ## Decision Trail
 
+### Iteration 10: Camera-axis lockup centering
+
+- Request: Explain and correct why the title lockup is visibly left of the authored canvas center.
+- Task type: Tier 3 renderer/canvas visual-alignment repair.
+- User-visible result: The title geometry now sits on the camera's horizontal optical axis, so the complete lockup is centered in the authored frame at rest and stays anchored around the same center during bounded orbit.
+- Source/reference checked: The reported playground screenshot, live `http://localhost:3002/` composition, centered per-line geometry bounds, title group transform, and OrbitControls target.
+- Reference inputs: `/var/folders/rf/7zy736290c7bgkk05dvdcm1h0000gn/T/codex-clipboard-3562699a-e3d3-4f35-993f-860ec032c68e.png` and the current Infinite Chrome playground.
+- Docs/contracts read: `workflow.md`; brainstorming, writing-plans, systematic-debugging, Toolcraft browser, and in-app browser skills; decision contract; runtime boundary; renderer technique; acceptance testing; and both performance contracts.
+- Contract rules applied: `canvas-surface-preserved`, `renderer-technique-inventory`, `acceptance-product-observable`, `performance-coverage-levels`, and `workflow-required`.
+- Decision: Remove the legacy `-1.45` composition nudge and resolve both the title group's horizontal position and OrbitControls target from the shared `-1.08` lockup center. Keep the existing small two-line vertical adjustment because it compensates the stacked letterform bounds independently of horizontal centering.
+- Alternatives rejected: Re-centering from the full extruded bounding box every frame would make vanishing-point changes visibly move the front face. Moving the camera target to the old title nudge would preserve the offset camera composition and introduce a different viewing angle. CSS translation would center only the preview and leave export and orbit geometry wrong.
+- State/output mapping: Typography content and layout still build centered line geometry; `resolveChromeLockupPosition` applies one stable group center, and `BoundedCameraOrbit` uses the same horizontal coordinate for its target in preview and capture.
+- Files changed: `src/infinite-chrome/typography.ts`, `typography.test.ts`, `scene.tsx`, `lockup-centering-fix-plan.md`, and this worklog.
+- Verification: `npm run ai:check`, four focused typography tests, and app plus embeddable-library production builds passed. `npm run verify:quick` passed docs, runtime integrity, all 12 localhost-port tests outside the restricted sandbox, and 207 product/source tests before reaching the same 41 stale starter-era schema, acceptance, and performance failures. In-app browser inspection at 51% zoom confirmed the title center matches the authored-frame center at rest and remains anchored after a real bounded camera drag, with no render errors.
+- Skipped checks: The full performance checkpoint is not required for this post-first-working non-performance edit because it changes one stable transform and adds no work, resources, animation, or invalidation. Targeted performance scenarios were also skipped because camera interaction invalidation and render workload are unchanged.
+- Risks: The shared center fixes geometric centering; individual letter shapes and asymmetric vanishing tails can still produce intentional optical imbalance at extreme orbit angles.
+
 ### Iteration 9: Full-bleed environment preview
 
 - Request: Let the environment background fill the playground canvas instead of ending at the zoomed authored-frame boundary.

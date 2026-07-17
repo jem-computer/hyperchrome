@@ -29,7 +29,12 @@ import {
   disposeInfiniteChromeOpticalPipeline,
   updateInfiniteChromeOpticalPipeline,
 } from "./postprocessing";
-import { createTrackedFont, resolveChromeLineOffset } from "./typography";
+import {
+  chromeLockupCenterX,
+  createTrackedFont,
+  resolveChromeLineOffset,
+  resolveChromeLockupPosition,
+} from "./typography";
 import type { InfiniteChromePreset } from "./types";
 
 type ChromeTextProps = { font: Font; preset: InfiniteChromePreset; reflectionTexture: THREE.Texture };
@@ -327,7 +332,7 @@ function ChromeText({ font, preset, reflectionTexture }: ChromeTextProps): React
   const glintPoints = React.useMemo(() => createEdgeGlintPoints(layouts), [layouts]);
 
   return (
-    <group position={[-1.45, lines.length > 1 ? 0.12 : 0, 0]}>
+    <group position={resolveChromeLockupPosition(lines.length)}>
       {layouts.map(({ geometry, index, scale, y }) => (
         <mesh
           key={`${lines[index]}-${index}`}
@@ -353,7 +358,7 @@ function BoundedCameraOrbit(): null {
   const invalidate = useThree((state) => state.invalidate);
   const controls = React.useMemo(() => {
     const next = new OrbitControls(camera, gl.domElement);
-    next.target.set(-1.08, 0.04, 0);
+    next.target.set(chromeLockupCenterX, 0.04, 0);
     next.enableDamping = true;
     next.dampingFactor = 0.075;
     next.enablePan = false;

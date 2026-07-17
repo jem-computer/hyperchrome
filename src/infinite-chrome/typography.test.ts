@@ -4,9 +4,11 @@ import { FontLoader } from "three/addons/loaders/FontLoader.js";
 import gentilisBold from "../../public/fonts/gentilis_bold.typeface.json";
 
 import {
+  chromeLockupCenterX,
   createTrackedFont,
   resolveChromeLineHeight,
   resolveChromeLineOffset,
+  resolveChromeLockupPosition,
   resolveChromeTracking,
 } from "./typography";
 
@@ -35,5 +37,10 @@ describe("Infinite Chrome typography metrics", () => {
     expect(resolveChromeLineOffset(0, 2, 1.5)).toBeCloseTo(1.17);
     expect(resolveChromeLineOffset(1, 2, 1.5)).toBeCloseTo(-1.17);
     expect(resolveChromeLineHeight(9)).toBe(1.5);
+  });
+
+  it("keeps single and stacked lockups on the camera's horizontal center", () => {
+    expect(resolveChromeLockupPosition(1)).toEqual([chromeLockupCenterX, 0, 0]);
+    expect(resolveChromeLockupPosition(2)).toEqual([chromeLockupCenterX, 0.12, 0]);
   });
 });

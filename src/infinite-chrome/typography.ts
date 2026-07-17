@@ -2,6 +2,7 @@ import { Font, type FontData } from "three/addons/loaders/FontLoader.js";
 
 export const defaultChromeLineHeight = 1;
 export const defaultChromeTracking = 0;
+export const chromeLockupCenterX = -1.08;
 
 export function resolveChromeLineHeight(value: number | undefined): number {
   if (!Number.isFinite(value)) return defaultChromeLineHeight;
@@ -36,4 +37,8 @@ export function resolveChromeLineOffset(
   if (lineCount <= 1) return 0;
   const halfBaselineDistance = 0.78 * resolveChromeLineHeight(lineHeight);
   return index === 0 ? halfBaselineDistance : -halfBaselineDistance;
+}
+
+export function resolveChromeLockupPosition(lineCount: number): [number, number, number] {
+  return [chromeLockupCenterX, lineCount > 1 ? 0.12 : 0, 0];
 }
