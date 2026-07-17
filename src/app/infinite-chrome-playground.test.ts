@@ -39,12 +39,12 @@ describe("createInfiniteChromePreset", () => {
     expect(preset.type.lineHeight).toBe(1.32);
   });
 
-  it("maps the inset bevel profile into the reusable renderer preset", () => {
+  it("drops legacy inset bevel values from the reusable renderer preset", () => {
     const preset = createInfiniteChromePreset(stateWithValues({
       "geometry.bevelProfile": "inset",
     }));
 
-    expect(preset.geometry.bevelProfile).toBe("inset");
+    expect("bevelProfile" in preset.geometry).toBe(false);
   });
 
   it("maps Toolcraft vector objects into the renderer vanishing point", () => {

@@ -80,11 +80,6 @@ export function createInfiniteChromePreset(state: ToolcraftState): InfiniteChrom
     },
     geometry: {
       bevel: numberValue(state, "geometry.bevel", fallback.geometry.bevel),
-      bevelProfile: stringValue(
-        state,
-        "geometry.bevelProfile",
-        fallback.geometry.bevelProfile ?? "outset",
-      ) as NonNullable<InfiniteChromePreset["geometry"]["bevelProfile"]>,
       bevelSegments: numberValue(state, "geometry.bevelSegments", fallback.geometry.bevelSegments),
       depth: numberValue(state, "geometry.depth", fallback.geometry.depth),
       mode: stringValue(state, "geometry.mode", fallback.geometry.mode) as InfiniteChromePreset["geometry"]["mode"],

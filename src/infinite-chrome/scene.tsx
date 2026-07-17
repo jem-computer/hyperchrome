@@ -20,13 +20,7 @@ import {
   useInfiniteChrome,
   useOptionalInfiniteChrome,
 } from "./context";
-import {
-  applyOnePointPerspective,
-  createInsetExtrusionBodyGeometry,
-  createInsetFaceGeometry,
-  mergeGeometryParts,
-  resolveInsetBevelThickness,
-} from "./geometry";
+import { applyOnePointPerspective } from "./geometry";
 import { useInfiniteChromeMaterials } from "./react-material";
 import {
   createInfiniteChromeOpticalPipeline,
@@ -86,65 +80,9 @@ function applyDisplaySlant(geometry: THREE.BufferGeometry, family: InfiniteChrom
   ));
 }
 
-function buildInsetGeometry(
-  text: string,
-  font: Font,
-  preset: InfiniteChromePreset,
-  depth: number,
-  offsetY: number,
-): THREE.BufferGeometry {
-  const bevel = preset.geometry.bevel;
-  const insetThickness = resolveInsetBevelThickness(bevel, depth);
-  const body = createInsetExtrusionBodyGeometry({
-    text,
-    font,
-    size: 1.6,
-    depth,
-    curveSegments: 14,
-    bevel,
-  });
-  const bodyBox = body.boundingBox;
-  const centerX = bodyBox ? -(bodyBox.min.x + bodyBox.max.x) / 2 : 0;
-  const centerY = bodyBox ? -(bodyBox.min.y + bodyBox.max.y) / 2 : 0;
-  body.translate(centerX, centerY, -depth / 2);
-  applyDisplaySlant(body, preset.type.family);
-
-  if (preset.geometry.mode === "extruded" && preset.geometry.perspective > 0.001) {
-    applyOnePointPerspective(body, {
-      depth,
-      lineOffsetY: offsetY,
-      perspective: preset.geometry.perspective,
-      vanishingPoint: preset.geometry.vanishingPoint,
-    });
-    body.computeVertexNormals();
-  }
-
-  const face = createInsetFaceGeometry({
-    text,
-    font,
-    size: 1.6,
-    curveSegments: 14,
-    bevel,
-    bevelSegments: Math.round(preset.geometry.bevelSegments),
-    insetThickness,
-  });
-  face.translate(centerX, centerY, depth / 2);
-  applyDisplaySlant(face, preset.type.family);
-
-  const geometry = mergeGeometryParts([body, face]);
-  body.dispose();
-  face.dispose();
-  geometry.computeBoundingBox();
-  geometry.computeBoundingSphere();
-  return geometry;
-}
-
 function buildGeometry(text: string, font: Font, preset: InfiniteChromePreset, offsetY: number): THREE.BufferGeometry {
   const depth = preset.geometry.mode === "face" ? 0.035 : preset.geometry.depth;
   const bevel = preset.geometry.bevel;
-  if (preset.geometry.bevelProfile === "inset" && bevel > 0.001) {
-    return buildInsetGeometry(text, font, preset, depth, offsetY);
-  }
 
   const geometry = new TextGeometry(text, {
     font,

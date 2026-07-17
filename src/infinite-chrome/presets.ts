@@ -160,7 +160,6 @@ export const infiniteChromeDefaultPreset: InfiniteChromePreset = {
   },
   geometry: {
     bevel: 0.105,
-    bevelProfile: "inset",
     bevelSegments: 5,
     depth: 0.42,
     mode: "extruded",

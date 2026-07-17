@@ -247,8 +247,8 @@ export const appPerformance: ToolcraftPerformanceConfig = defineToolcraftPerform
         output: "intermediate",
         quality: "full",
         inputs: ["type.content", "type.family", "type.tracking", "type.lineHeight", "bundled.typefaceJson"],
-        invalidatedBy: ["type.content", "type.family", "type.lineMode", "type.tracking", "type.lineHeight", "geometry.bevel", "geometry.bevelProfile", "geometry.bevelSegments", "geometry.depth", "geometry.mode", "geometry.perspective", "geometry.vanishingPoint"],
-        cacheKey: ["type.content", "type.family", "type.lineMode", "type.tracking", "type.lineHeight", "geometry.bevel", "geometry.bevelProfile", "geometry.bevelSegments", "geometry.depth", "geometry.mode", "geometry.perspective", "geometry.vanishingPoint"],
+        invalidatedBy: ["type.content", "type.family", "type.lineMode", "type.tracking", "type.lineHeight", "geometry.bevel", "geometry.bevelSegments", "geometry.depth", "geometry.mode", "geometry.perspective", "geometry.vanishingPoint"],
+        cacheKey: ["type.content", "type.family", "type.lineMode", "type.tracking", "type.lineHeight", "geometry.bevel", "geometry.bevelSegments", "geometry.depth", "geometry.mode", "geometry.perspective", "geometry.vanishingPoint"],
       },
       {
         id: "material-nodes",

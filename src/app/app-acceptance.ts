@@ -478,8 +478,8 @@ export const starterControlSectionInventory: readonly ToolcraftControlSectionInv
     title: "Geometry",
     entity: "title volume",
     workflowStage: "shape",
-    groupingReason: "Body mode, bevel profile, depth, and pull jointly define the physical letter volume.",
-    targets: ["geometry.mode", "geometry.bevel", "geometry.bevelProfile", "geometry.bevelSegments", "geometry.depth", "geometry.perspective"],
+    groupingReason: "Body mode, bevel, depth, and pull jointly define the physical letter volume.",
+    targets: ["geometry.mode", "geometry.bevel", "geometry.bevelSegments", "geometry.depth", "geometry.perspective"],
   },
   {
     title: "Vanishing Point",

@@ -10,6 +10,23 @@ Infinite Chrome is a single-artifact WebGPU-first material playground and an emb
 
 ## Decision Trail
 
+### Iteration 13: Inset bevel removal
+
+- Request: Remove the inner bevel because the topology is still broken.
+- Task type: Tier 3 renderer, schema, and serialized-preset removal.
+- User-visible result: Geometry now has one reliable bevel path. The Bevel Profile control and Inset/Outset choice are gone, standard Three text bevels render the face and extrusion continuously, and older settings containing `geometry.bevelProfile` are ignored.
+- Source/reference checked: The live broken inset render, the custom inset face/body merge path, the public preset type and defaults, the Toolcraft schema adapter, and the geometry tests.
+- Reference inputs: User request and `/private/tmp/infinite-chrome-inset-before-removal.png`.
+- Docs/contracts read: `workflow.md`; brainstorming, writing-plans, systematic-debugging, and browser skills; control selection; layout; decision contract; acceptance; and performance contracts.
+- Contract rules applied: `controls-product-coverage`, `renderer-technique-inventory`, `acceptance-product-observable`, `performance-coverage-levels`, `persistence-policy-explicit`, and `workflow-required`.
+- Decision: Delete the inset feature end to end instead of hiding its control. Remove its public preset field, default, schema control, acceptance and performance targets, renderer branch, geometry builders, and topology tests; let the ordinary `TextGeometry` bevel remain the sole implementation.
+- Alternatives rejected: Another topology repair would retain the failure-prone split face/body construction. Hiding the control while retaining the field would let imported presets re-enable broken geometry. Mapping Inset to Outset would preserve a misleading public option.
+- State/output mapping: `geometry.bevel` and `geometry.bevelSegments` now feed the standard text geometry directly; legacy `geometry.bevelProfile` state does not cross the playground-to-library adapter; depth and vanishing-point deformation continue to affect the standard extrusion.
+- Files changed: Reusable preset types/defaults, scene and geometry implementation, focused geometry/preset/adapter tests, Toolcraft schema/acceptance/performance inventories, `remove-inset-bevel-plan.md`, and this worklog.
+- Verification: `npm run ai:check`; 20 focused geometry, preset, adapter, library, and performance tests; full TypeScript checking; and app plus embeddable-library production builds passed. Agent-browser confirmed Geometry no longer exposes Bevel Profile, Inset, or Outset, visually inspected the continuous standard bevel at the previously persisted settings, and reported no page errors. `npm run verify:quick` passed skills, Toolcraft docs/integrity, all 12 localhost-port tests, and the unaffected product/source tests before the existing starter-era schema, acceptance, and performance suite failed on 37 unrelated product-conversion expectations.
+- Skipped checks: The full performance checkpoint is not required because this removal deletes geometry work and does not increase render workload.
+- Risks: Historical settings exports can retain an inert `geometry.bevelProfile` key, but it is no longer read, copied, rendered, or exported by Infinite Chrome.
+
 ### Iteration 12: Reusable R3F material kit boundary
 
 - Request: Correct the product architecture so Infinite Chrome is a reusable collection of materials, components, environments, typography, and optical layers for arbitrary R3F scenes, with the Toolcraft playground serving only as one consumer.

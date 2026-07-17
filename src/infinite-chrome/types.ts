@@ -34,7 +34,6 @@ export type InfiniteChromePreset = {
   };
   geometry: {
     bevel: number;
-    bevelProfile?: "inset" | "outset";
     bevelSegments: number;
     depth: number;
     mode: "extruded" | "face";

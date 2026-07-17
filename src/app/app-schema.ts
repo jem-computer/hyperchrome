@@ -293,19 +293,6 @@ export const appSchema = defineToolcraft({
               performanceRole: "workload",
               performanceReason: "Bevel changes vertex positions and requires geometry regeneration.",
             },
-            bevelProfile: {
-              type: "segmented",
-              target: "geometry.bevelProfile",
-              label: "Bevel Profile",
-              defaultValue: "inset",
-              options: [
-                { label: "Outset", value: "outset" },
-                { label: "Inset", value: "inset" },
-              ],
-              orderRole: "mode",
-              performanceRole: "responsiveness",
-              performanceReason: "The profile switches between two bounded text-geometry constructions.",
-            },
             bevelSegments: {
               type: "slider",
               target: "geometry.bevelSegments",
