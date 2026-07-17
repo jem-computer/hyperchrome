@@ -151,28 +151,31 @@ export const handleInfiniteChromePanelAction: ToolcraftPanelActionHandler = asyn
   const controller = getInfiniteChromeCaptureController();
   if (!controller) throw new Error("The Infinite Chrome renderer is still warming up.");
   const format = stringValue(state, "export.image.format", "png");
-  const resolution = stringValue(state, "export.image.resolution", "4k");
+  const imageResolution = stringValue(state, "export.image.resolution", "4k");
   const includeBackground = shouldIncludeToolcraftPreviewBackground({ state });
-  const size = getToolcraftImageExportSize({ resolution, state });
+  const size = getToolcraftImageExportSize({ resolution: imageResolution, state });
   reportProgress(0.18);
 
-  const canvas = await controller.renderAtSize(
+  const capture = await controller.renderAtSize(
     size.width,
     size.height,
     format === "jpg" ? true : includeBackground,
-    (source) =>
-      createToolcraftPngExportCanvas({
-        background: stringValue(state, "scene.background", "#08050F"),
-        includeBackground: format === "jpg" ? true : includeBackground,
-        resolution,
-        state,
-        render: ({ context, cssHeight, cssWidth }) => {
-          context.imageSmoothingEnabled = true;
-          context.imageSmoothingQuality = "high";
-          context.drawImage(source, 0, 0, cssWidth, cssHeight);
-        },
-      }),
   );
+  const captureBitmap = await createImageBitmap(
+    new ImageData(capture.data, capture.width, capture.height),
+  );
+  const canvas = createToolcraftPngExportCanvas({
+    background: stringValue(state, "scene.background", "#08050F"),
+    includeBackground: format === "jpg" ? true : includeBackground,
+    resolution: imageResolution,
+    state,
+    render: ({ context, cssHeight, cssWidth }) => {
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(captureBitmap, 0, 0, cssWidth, cssHeight);
+    },
+  });
+  captureBitmap.close();
 
   reportProgress(0.82);
   await downloadCanvas(canvas, format);

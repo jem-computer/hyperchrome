@@ -10,7 +10,10 @@ import helvetikerBold from "../../public/fonts/helvetiker_bold.typeface.json";
 import optimerBold from "../../public/fonts/optimer_bold.typeface.json";
 import gentilisBold from "../../public/fonts/gentilis_bold.typeface.json";
 
-import { registerInfiniteChromeCaptureController } from "./capture";
+import {
+  normalizeInfiniteChromeCapturePixels,
+  registerInfiniteChromeCaptureController,
+} from "./capture";
 import {
   createDesertEnvironmentTexture,
   createStarscapeTexture,
@@ -475,9 +478,10 @@ function PostProcessing({
 
   React.useEffect(() => {
     registerInfiniteChromeCaptureController({
-      async renderAtSize(width, height, showBackground, read) {
+      async renderAtSize(width, height, showBackground) {
         const oldPixelRatio = renderer.getPixelRatio();
         const oldSize = renderer.getSize(new THREE.Vector2());
+        const oldOutputRenderTarget = renderer.getOutputRenderTarget();
         const perspective = camera as THREE.PerspectiveCamera;
         const oldAspect = perspective.aspect;
         const oldBackground = (scene as THREE.Scene).background;
@@ -486,32 +490,56 @@ function PostProcessing({
         const oldBackdropQuaternion = backdropRef.current?.quaternion.clone();
         const oldBackdropScale = backdropRef.current?.scale.clone();
         const oldVignette = opticalPipeline.uniforms.vignette.value;
-        renderer.setPixelRatio(1);
-        renderer.setSize(width, height, false);
-        perspective.aspect = width / height;
-        perspective.updateProjectionMatrix();
-        if (backdropRef.current) {
-          backdropRef.current.visible = showBackground;
-          fitBackdropToCamera(backdropRef.current, perspective, width / height);
+        const captureTarget = new THREE.RenderTarget(width, height, {
+          depthBuffer: false,
+          format: THREE.RGBAFormat,
+          stencilBuffer: false,
+          type: THREE.UnsignedByteType,
+        });
+
+        try {
+          renderer.setPixelRatio(1);
+          renderer.setSize(width, height, false);
+          perspective.aspect = width / height;
+          perspective.updateProjectionMatrix();
+          if (backdropRef.current) {
+            backdropRef.current.visible = showBackground;
+            fitBackdropToCamera(backdropRef.current, perspective, width / height);
+          }
+          if (!showBackground) (scene as THREE.Scene).background = null;
+          opticalPipeline.uniforms.vignette.value = preset.optics.vignette;
+          renderer.setOutputRenderTarget(captureTarget);
+          pipeline.render();
+          const pixels = await renderer.readRenderTargetPixelsAsync(
+            captureTarget,
+            0,
+            0,
+            width,
+            height,
+          );
+          const webGpuRows = Boolean(
+            typeof navigator !== "undefined" &&
+            navigator.gpu &&
+            (renderer.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend,
+          );
+          return normalizeInfiniteChromeCapturePixels(pixels, width, height, webGpuRows);
+        } finally {
+          renderer.setOutputRenderTarget(oldOutputRenderTarget);
+          captureTarget.dispose();
+          if (backdropRef.current && oldBackdropVisible !== undefined) {
+            backdropRef.current.visible = oldBackdropVisible;
+            if (oldBackdropPosition) backdropRef.current.position.copy(oldBackdropPosition);
+            if (oldBackdropQuaternion) backdropRef.current.quaternion.copy(oldBackdropQuaternion);
+            if (oldBackdropScale) backdropRef.current.scale.copy(oldBackdropScale);
+          }
+          opticalPipeline.uniforms.vignette.value = oldVignette;
+          (scene as THREE.Scene).background = includeBackground ? oldBackground : null;
+          renderer.setPixelRatio(oldPixelRatio);
+          renderer.setSize(oldSize.x, oldSize.y, false);
+          perspective.aspect = oldAspect;
+          perspective.updateProjectionMatrix();
+          pipeline.render();
         }
-        if (!showBackground) (scene as THREE.Scene).background = null;
-        opticalPipeline.uniforms.vignette.value = preset.optics.vignette;
-        await pipeline.renderAsync();
-        const result = read(renderer.domElement);
-        if (backdropRef.current && oldBackdropVisible !== undefined) {
-          backdropRef.current.visible = oldBackdropVisible;
-          if (oldBackdropPosition) backdropRef.current.position.copy(oldBackdropPosition);
-          if (oldBackdropQuaternion) backdropRef.current.quaternion.copy(oldBackdropQuaternion);
-          if (oldBackdropScale) backdropRef.current.scale.copy(oldBackdropScale);
-        }
-        opticalPipeline.uniforms.vignette.value = oldVignette;
-        (scene as THREE.Scene).background = includeBackground ? oldBackground : null;
-        renderer.setPixelRatio(oldPixelRatio);
-        renderer.setSize(oldSize.x, oldSize.y, false);
-        perspective.aspect = oldAspect;
-        perspective.updateProjectionMatrix();
-        pipeline.render();
-        return result;
       },
     });
     return () => registerInfiniteChromeCaptureController(null);

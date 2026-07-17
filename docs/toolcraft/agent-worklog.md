@@ -10,6 +10,23 @@ Infinite Chrome is a single-artifact WebGPU-first material playground and an emb
 
 ## Decision Trail
 
+### Iteration 11: Postprocessed PNG GPU readback
+
+- Request: Fix PNG exports that omitted the postprocessing visible in the live Infinite Chrome preview.
+- Task type: Tier 3 renderer/export correctness repair.
+- User-visible result: PNG and JPG exports now contain the same TSL optical stack as the authored frame: Bloom, Halation, Black Mist diffusion, VHS Grain, and Vignette all survive the 2K/4K/8K capture path.
+- Source/reference checked: The live `http://localhost:3002/` scene with Halation `0.96`, Black Mist `1`, VHS Grain `0.34`, and Vignette `0.39`; the downloaded before/after 4K PNGs; Three `RenderPipeline`, common Renderer, WebGPU texture-copy, and WebGL fallback texture-copy implementations; and the Toolcraft PNG export compositor.
+- Reference inputs: User bug report, `/Users/jem/Downloads/infinite-chrome (1).png` as the reproduced pre-fix export, and `/Users/jem/Downloads/infinite-chrome (4).png` as the verified repaired export.
+- Docs/contracts read: `workflow.md`; brainstorming, writing-plans, systematic-debugging, Toolcraft browser, and in-app browser skills; runtime boundary; setup/export; media upload; schema and component rules; decision contract; acceptance testing; and both performance contracts.
+- Contract rules applied: `output-export-required`, `renderer-technique-inventory`, `acceptance-product-observable`, `performance-coverage-levels`, and `workflow-required`.
+- Decision: Redirect the final TSL RenderPipeline quad into a short-lived RGBA8 render target at the selected export dimensions, await Three's native `readRenderTargetPixelsAsync`, normalize WebGPU row padding or WebGL bottom-origin rows, and pass the completed display pixels to the standard Toolcraft PNG canvas. Keep the live pipeline, tone mapping, optical uniforms, background semantics, and selected export dimensions unchanged.
+- Alternatives rejected: `RenderPipeline.renderAsync()` only awaits renderer initialization before submitting work, so it does not make canvas readback safe. Waiting for `GPUQueue.onSubmittedWorkDone()` lets the browser present and release the swapchain image, which produced an empty export. `preserveDrawingBuffer` is not the WebGPU capture contract and would retain the live canvas continuously. Reimplementing the optical stack in Canvas 2D would drift visually from the reusable material renderer.
+- State/output mapping: Toolcraft optical and background state update the existing stable TSL pipeline; `export.image.resolution` determines the render target dimensions; the pipeline writes its postprocessed output into that target; normalized pixels feed `createToolcraftPngExportCanvas`; and the standard downloader emits the selected PNG/JPG format.
+- Files changed: `src/infinite-chrome/capture.ts`, new `capture.test.ts`, `src/infinite-chrome/scene.tsx`, `src/app/infinite-chrome-playground.tsx`, `png-postprocessing-export-fix-plan.md`, and this worklog.
+- Verification: `npm run ai:check`, 17 focused capture/renderer/preset/adapter tests, typecheck, and both app and embeddable-library production builds passed. A real 4096 by 2560 PNG exported through the sticky action with the deliberately extreme optical values, decoded to 20,505,096 bytes, visibly retained Halation, Black Mist, VHS Grain, and Vignette, and completed in 1,160 ms against the declared 8,000 ms export budget. `npm run verify:quick` passed docs, runtime integrity, all 12 localhost-port tests outside the restricted sandbox, and 209 product/source tests before the same 41 stale starter-era schema, acceptance, and performance failures.
+- Skipped checks: The full performance checkpoint is not required for this post-first-working correctness repair. The directly affected 4K export path was measured through the controlled browser instead and passed its declared budget without reducing resolution or optical quality.
+- Risks: Export temporarily owns one RGBA8 render target and one CPU readback at the selected dimensions; both are released after encoding. An 8K export remains bounded by the user's GPU texture limit and available memory, as before.
+
 ### Iteration 10: Camera-axis lockup centering
 
 - Request: Explain and correct why the title lockup is visibly left of the authored canvas center.
@@ -208,9 +225,9 @@ Infinite Chrome is a single-artifact WebGPU-first material playground and an emb
 
 ### Export
 
-- Decision: Sticky Copy Preset and Export PNG actions, with runtime-owned settings transfer and Image Export format/resolution controls.
+- Decision: Sticky Copy Preset and Export PNG actions, with runtime-owned settings transfer, Image Export format/resolution controls, and an explicit postprocessed GPU target/readback path.
 - Reason: The library needs transferable presets and the still product must satisfy Toolcraft's output delivery contract.
-- Evidence: Setup/export contract and implementation plan.
+- Evidence: Setup/export contract, `png-postprocessing-export-fix-plan.md`, and the verified 4096 by 2560 optical-stack export.
 
 ### Performance
 
