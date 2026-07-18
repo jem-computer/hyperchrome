@@ -93,6 +93,8 @@ export function createInfiniteChromePreset(state: ToolcraftState): InfiniteChrom
       faceMode: stringValue(state, "material.faceMode", fallback.material.faceMode) as InfiniteChromePreset["material"]["faceMode"],
       roughness: numberValue(state, "material.roughness", fallback.material.roughness),
       spectralTint: numberValue(state, "material.spectralTint", fallback.material.spectralTint),
+      tonePreset: stringValue(state, "material.tonePreset", fallback.material.tonePreset) as InfiniteChromePreset["material"]["tonePreset"],
+      toneStrength: numberValue(state, "material.toneStrength", fallback.material.toneStrength),
     },
     optics: {
       blackMist: numberValue(state, "optics.blackMist", fallback.optics.blackMist),

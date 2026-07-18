@@ -70,6 +70,30 @@ function Product() {
 
 For a custom material arrangement, `useInfiniteChromeMaterials()` returns the stable `[face, extrusion]` material bundle. Continuous roughness, clearcoat, tint, and side-color changes update those objects in place.
 
+## Chrome Tone material presets
+
+The reusable preset includes nine Chrome Tone treatments extracted from the original ChromeTone V2 Photoshop gradient library: Physical Reflection, Desert Chrome 01 and 02, Blue Sea, Pink Cloud, Blue / Red, 80s, Gold, and Hot Sunset. Each treatment carries separate face and bevel ramps, and the material samples them across the reflected vertical field so the bands remain attached to the environment response while the camera or object moves.
+
+```tsx
+import {
+  infiniteChromeDefaultPreset,
+  infiniteChromeTonePresets,
+} from "@impeccable/infinite-chrome";
+
+const preset = {
+  ...infiniteChromeDefaultPreset,
+  material: {
+    ...infiniteChromeDefaultPreset.material,
+    tonePreset: "hot-sunset",
+    toneStrength: 0.9,
+  },
+};
+
+const goldRamp = infiniteChromeTonePresets.gold;
+```
+
+Set `tonePreset: "physical"` for the untreated environment reflection. `toneStrength` blends a treatment back toward physical chrome, while `toneMap` accepts custom face and bevel stop arrays when a project needs its own authored ramp.
+
 ## Compose individual layers
 
 ```tsx
@@ -110,7 +134,8 @@ The reflection texture and visible camera plate are deliberately separate. Passi
 - `InfiniteChromeBoundedOrbit`
 - `InfiniteChromeScene`
 - `InfiniteChromeCanvas`
-- serializable presets and low-level environment/material factories
+- serializable scene and Chrome Tone presets
+- low-level environment, tone-texture, and material factories
 
 ## Playground development
 

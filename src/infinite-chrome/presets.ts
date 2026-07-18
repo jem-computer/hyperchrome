@@ -173,6 +173,8 @@ export const infiniteChromeDefaultPreset: InfiniteChromePreset = {
     faceMode: "mixed",
     roughness: 0.12,
     spectralTint: 0.42,
+    tonePreset: "desert-chrome-01",
+    toneStrength: 0.86,
   },
   optics: {
     blackMist: 0.18,

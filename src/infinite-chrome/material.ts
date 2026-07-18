@@ -1,6 +1,11 @@
 import * as THREE from "three/webgpu";
 import { abs, equirectUV, float, mix, normalWorld, positionLocal, reflectVector, smoothstep, texture, uniform, vec2 } from "three/tsl";
 
+import {
+  createChromeToneTexture,
+  getInfiniteChromeTonePreset,
+  updateChromeToneTexture,
+} from "./tones";
 import type { InfiniteChromePreset } from "./types";
 
 export type ChromeMaterialBundle = {
@@ -21,7 +26,8 @@ export function createChromeMaterials(
   face.iridescenceIOR = 1.45;
   face.iridescenceThicknessRange = [90, 460];
   const reflectionMipBias = uniform(0.12 + preset.material.roughness * 0.95);
-  const physicalReflection = texture(reflectionTexture, equirectUV(reflectVector)).bias(reflectionMipBias).rgb;
+  const reflectionUv = equirectUV(reflectVector);
+  const physicalReflection = texture(reflectionTexture, reflectionUv).bias(reflectionMipBias).rgb;
   const planarProbeUv = vec2(
     positionLocal.x.mul(0.072).add(0.5).add(reflectVector.x.mul(0.16)),
     positionLocal.y.mul(0.43).add(0.5).add(reflectVector.y.mul(0.12)),
@@ -33,7 +39,32 @@ export function createChromeMaterials(
     : preset.material.faceMode === "clearcoat"
       ? mix(physicalReflection, planarReflection, frontFaceWeight.mul(0.24))
       : mix(physicalReflection, planarReflection, frontFaceWeight.mul(0.9));
-  face.envNode = faceReflection.mul(preset.material.faceMode === "clearcoat" ? 1.9 : 2.35);
+  const initialTone = preset.material.toneMap
+    ?? getInfiniteChromeTonePreset(preset.material.tonePreset);
+  const faceToneTexture = createChromeToneTexture(initialTone.face);
+  const bevelToneTexture = createChromeToneTexture(initialTone.bevel);
+  const physicalGain = preset.material.faceMode === "clearcoat" ? 1.9 : 2.35;
+  // The ChromeTone ramps are authored across the reflected vertical field. A
+  // front face follows the planar environment probe while angled bevels follow
+  // the reflected skybox direction, preserving both the poster bands and the
+  // material response when the object or camera moves.
+  const toneCoordinate = mix(reflectionUv.y, planarProbeUv.y.clamp(), frontFaceWeight).clamp();
+  const faceTone = texture(faceToneTexture, vec2(toneCoordinate, 0.5)).rgb;
+  const bevelTone = texture(bevelToneTexture, vec2(toneCoordinate, 0.5)).rgb;
+  const authoredTone = mix(bevelTone, faceTone, frontFaceWeight);
+  const toneStrength = uniform(
+    preset.material.tonePreset === "physical" ? 0 : preset.material.toneStrength,
+  );
+  const physicalResponse = faceReflection.mul(physicalGain);
+  const normalizedReflection = faceReflection.div(faceReflection.add(1));
+  const authoredResponse = authoredTone
+    .mul(preset.material.faceMode === "clearcoat" ? 0.22 : 0.28)
+    .add(normalizedReflection.mul(0.05));
+  // A linear blend lets a small amount of HDR reflection overpower a nearly
+  // complete tone treatment. Squaring the physical remainder makes Strength
+  // perceptual while preserving an exact physical material at zero.
+  const physicalRemainder = toneStrength.oneMinus().mul(toneStrength.oneMinus());
+  face.envNode = mix(authoredResponse, physicalResponse, physicalRemainder);
 
   const updateFace = (next: InfiniteChromePreset): void => {
     face.roughness = Math.max(
@@ -44,6 +75,13 @@ export function createChromeMaterials(
     face.clearcoatRoughness = Math.max(0.02, next.material.roughness * 0.28);
     face.iridescence = next.material.spectralTint * 0.08;
     reflectionMipBias.value = 0.12 + next.material.roughness * 0.95;
+    const nextTone = next.material.toneMap
+      ?? getInfiniteChromeTonePreset(next.material.tonePreset);
+    updateChromeToneTexture(faceToneTexture, nextTone.face);
+    updateChromeToneTexture(bevelToneTexture, nextTone.bevel);
+    toneStrength.value = next.material.tonePreset === "physical"
+      ? 0
+      : THREE.MathUtils.clamp(next.material.toneStrength, 0, 1);
   };
 
   if (preset.material.extrusionMode === "chrome") {
@@ -52,7 +90,11 @@ export function createChromeMaterials(
     return {
       materials,
       update: updateFace,
-      dispose: () => face.dispose(),
+      dispose: () => {
+        face.dispose();
+        faceToneTexture.dispose();
+        bevelToneTexture.dispose();
+      },
     };
   }
 
@@ -85,6 +127,8 @@ export function createChromeMaterials(
     dispose: () => {
       face.dispose();
       side.dispose();
+      faceToneTexture.dispose();
+      bevelToneTexture.dispose();
     },
   };
 }

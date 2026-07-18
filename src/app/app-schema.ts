@@ -1,4 +1,23 @@
 import { defineToolcraft } from "@/toolcraft/runtime";
+import {
+  infiniteChromeTonePresets,
+  type ChromeTonePresetId,
+} from "@/infinite-chrome";
+
+function tonePreview(id: ChromeTonePresetId): string {
+  const tone = infiniteChromeTonePresets[id];
+  const stops = tone.face.map((stop) => (
+    `<stop offset="${stop.position * 100}%" stop-color="${stop.color}"/>`
+  )).join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><defs><linearGradient id="tone" x1="0" y1="0" x2="0" y2="1">${stops}</linearGradient><radialGradient id="glow"><stop stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-opacity="0"/></radialGradient></defs><rect width="320" height="240" fill="#050608"/><circle cx="160" cy="120" r="126" fill="url(#glow)"/><rect x="54" y="54" width="212" height="132" rx="22" fill="url(#tone)"/><rect x="54" y="54" width="212" height="132" rx="22" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/><path d="M76 72h168" stroke="#fff" stroke-opacity=".42" stroke-width="5" stroke-linecap="round"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+const toneItems = (Object.keys(infiniteChromeTonePresets) as ChromeTonePresetId[]).map((id) => ({
+  alt: infiniteChromeTonePresets[id].label,
+  src: tonePreview(id),
+  value: id,
+}));
 
 const skyGradient = {
   angle: 180,
@@ -345,6 +364,35 @@ export const appSchema = defineToolcraft({
               orderRole: "spatial",
               performanceRole: "responsiveness",
               performanceReason: "The vector only updates extrusion vertex deformation.",
+            },
+          },
+        },
+        {
+          title: "Chrome Tone",
+          layout: "standalone",
+          controls: {
+            tonePreset: {
+              type: "imagePicker",
+              target: "material.tonePreset",
+              label: "Tone",
+              defaultValue: "desert-chrome-01",
+              items: toneItems,
+              orderRole: "primary",
+              performanceRole: "responsiveness",
+              performanceReason: "Tone selection updates two retained one-dimensional material lookup textures.",
+            },
+            toneStrength: {
+              type: "slider",
+              target: "material.toneStrength",
+              label: "Strength",
+              defaultValue: 0.86,
+              min: 0,
+              max: 1,
+              step: 0.01,
+              visibleWhen: { target: "material.tonePreset", notEquals: "physical" },
+              orderRole: "strength",
+              performanceRole: "responsiveness",
+              performanceReason: "Tone strength is a GPU material uniform.",
             },
           },
         },

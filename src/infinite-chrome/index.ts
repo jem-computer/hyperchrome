@@ -34,6 +34,14 @@ export type {
 export { createChromeMaterials } from "./material";
 export type { ChromeMaterialBundle } from "./material";
 export {
+  createChromeToneTexture,
+  getInfiniteChromeTonePreset,
+  infiniteChromeTonePresets,
+  sampleChromeToneGradient,
+  updateChromeToneTexture,
+} from "./tones";
+export type { InfiniteChromeTonePreset } from "./tones";
+export {
   createDesertEnvironmentTexture,
   createStarscapeTexture,
   updateDesertEnvironmentTexture,
@@ -49,4 +57,11 @@ export {
   infiniteChromeEnvironmentPresets,
 } from "./presets";
 export type { InfiniteChromeEnvironmentSettings } from "./presets";
-export type { ChromeGradient, ChromeGradientStop, InfiniteChromePreset } from "./types";
+export type {
+  ChromeGradient,
+  ChromeGradientStop,
+  ChromeToneMap,
+  ChromeTonePresetId,
+  ChromeToneStop,
+  InfiniteChromePreset,
+} from "./types";

@@ -39,6 +39,16 @@ describe("createInfiniteChromePreset", () => {
     expect(preset.type.lineHeight).toBe(1.32);
   });
 
+  it("maps the selected Chrome Tone into the reusable material preset", () => {
+    const preset = createInfiniteChromePreset(stateWithValues({
+      "material.tonePreset": "gold",
+      "material.toneStrength": 0.73,
+    }));
+
+    expect(preset.material.tonePreset).toBe("gold");
+    expect(preset.material.toneStrength).toBe(0.73);
+  });
+
   it("drops legacy inset bevel values from the reusable renderer preset", () => {
     const preset = createInfiniteChromePreset(stateWithValues({
       "geometry.bevelProfile": "inset",

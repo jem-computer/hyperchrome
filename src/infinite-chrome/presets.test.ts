@@ -16,6 +16,11 @@ describe("Infinite Chrome environment presets", () => {
     expect(infiniteChromeDefaultPreset.type.lineHeight).toBe(1);
   });
 
+  it("defaults to the authored Desert Chrome tone while keeping it adjustable", () => {
+    expect(infiniteChromeDefaultPreset.material.tonePreset).toBe("desert-chrome-01");
+    expect(infiniteChromeDefaultPreset.material.toneStrength).toBe(0.86);
+  });
+
   it("authors every environment as a complete reflected world", () => {
     for (const { settings } of Object.values(infiniteChromeEnvironmentPresets)) {
       expect(settings.skyGradient.stops.length).toBeGreaterThanOrEqual(4);

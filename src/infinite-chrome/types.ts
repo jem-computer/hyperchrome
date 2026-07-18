@@ -10,6 +10,28 @@ export type ChromeGradient = {
   stops: ChromeGradientStop[];
 };
 
+export type ChromeTonePresetId =
+  | "physical"
+  | "desert-chrome-01"
+  | "desert-chrome-02"
+  | "blue-sea"
+  | "pink-cloud"
+  | "blue-red"
+  | "eighties-silver"
+  | "gold"
+  | "hot-sunset";
+
+export type ChromeToneStop = {
+  color: string;
+  midpoint: number;
+  position: number;
+};
+
+export type ChromeToneMap = {
+  bevel: readonly ChromeToneStop[];
+  face: readonly ChromeToneStop[];
+};
+
 export type InfiniteChromePreset = {
   type: {
     content: string;
@@ -47,6 +69,9 @@ export type InfiniteChromePreset = {
     faceMode: "clearcoat" | "mirror" | "mixed";
     roughness: number;
     spectralTint: number;
+    toneMap?: ChromeToneMap;
+    tonePreset: ChromeTonePresetId;
+    toneStrength: number;
   };
   optics: {
     blackMist: number;

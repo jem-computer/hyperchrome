@@ -256,8 +256,8 @@ export const appPerformance: ToolcraftPerformanceConfig = defineToolcraftPerform
         runsOn: "gpu",
         output: "intermediate",
         quality: "full",
-        inputs: ["scene.skyGradient", "scene.groundGradient", "scene.ambientIntensity", "material.roughness", "material.clearcoat"],
-        invalidatedBy: ["scene.paletteMode", "scene.horizon", "scene.horizonSharpness", "scene.mountainShape", "scene.mountainCharacter", "scene.mountainScale", "scene.ambientIntensity", "material.faceMode", "material.roughness", "material.clearcoat", "material.spectralTint", "material.extrusionMode", "material.extrusionColor"],
+        inputs: ["scene.skyGradient", "scene.groundGradient", "scene.ambientIntensity", "material.roughness", "material.clearcoat", "material.tonePreset", "material.toneStrength"],
+        invalidatedBy: ["scene.paletteMode", "scene.horizon", "scene.horizonSharpness", "scene.mountainShape", "scene.mountainCharacter", "scene.mountainScale", "scene.ambientIntensity", "material.faceMode", "material.roughness", "material.clearcoat", "material.spectralTint", "material.tonePreset", "material.toneStrength", "material.extrusionMode", "material.extrusionColor"],
         cacheKey: ["reflectionTexture", "material.faceMode", "material.extrusionMode"],
       },
       {
