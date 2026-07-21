@@ -19,6 +19,8 @@ describe("Infinite Chrome public library", () => {
     expect(publicApi.getInfiniteChromeTonePalette).toBeTypeOf("function");
     expect(publicApi.infiniteChromeTonePalettes["hot-sunset"].label).toBe("Hot Sunset Chrome");
     expect(publicApi.infiniteChromeEnvironmentPresets["hot-sunset"].settings.mountainShape).toBe("serrated");
+    expect(publicApi.infiniteChromeTypefaces).toHaveLength(9);
+    expect(publicApi.createInfiniteChromeTypefaceMap).toBeTypeOf("function");
   });
 
   it("publishes built declarations and keeps renderer frameworks as peers", () => {

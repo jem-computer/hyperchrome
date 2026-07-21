@@ -7,7 +7,10 @@
   "sideEffects": false,
   "files": [
     "dist/package",
+    "APACHE-2.0.txt",
+    "FONT-LICENSES.md",
     "LICENSE.md",
+    "OFL-1.1.txt",
     "README.md"
   ],
   "main": "./dist/package/infinite-chrome.js",

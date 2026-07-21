@@ -22,6 +22,12 @@ describe("Infinite Chrome environment presets", () => {
     expect("toneMap" in infiniteChromeDefaultPreset.material).toBe(false);
   });
 
+  it("ships subtle hand-polished normal distortion without painting the material", () => {
+    expect(infiniteChromeDefaultPreset.material.surfaceMode).toBe("hand-polished");
+    expect(infiniteChromeDefaultPreset.material.surfaceAmount).toBeCloseTo(0.14);
+    expect(infiniteChromeDefaultPreset.material.surfaceScale).toBe(1);
+  });
+
   it("authors every environment as a complete reflected world", () => {
     for (const { settings } of Object.values(infiniteChromeEnvironmentPresets)) {
       expect(settings.skyGradient.stops.length).toBeGreaterThanOrEqual(4);

@@ -16,6 +16,7 @@ const workloadTargets = [
   "geometry.bevel",
   "geometry.bevelSegments",
   "geometry.depth",
+  "material.surfaceScale",
   "export.image.resolution",
 ] as const;
 
@@ -201,6 +202,7 @@ export const appPerformance: ToolcraftPerformanceConfig = defineToolcraftPerform
     performanceRisks: [
       "Beveled text regeneration is CPU-bound during geometry changes.",
       "Bloom, diffusion, and high render scale multiply GPU fill cost; edge glints remain bounded to five sprites.",
+      "Procedural surface wear adds one fixed two-octave normal-field evaluation per covered chrome pixel; mode, amount, and scale remain uniform-only updates.",
     ],
     whyNotAlternativeStrategies: [
       "DOM and SVG cannot reproduce physical environment reflections across beveled extrusion.",
@@ -256,8 +258,8 @@ export const appPerformance: ToolcraftPerformanceConfig = defineToolcraftPerform
         runsOn: "gpu",
         output: "intermediate",
         quality: "full",
-        inputs: ["scene.preset", "scene.paletteMode", "scene.skyGradient", "scene.groundGradient", "scene.horizon", "scene.mountainShape", "scene.mountainCharacter", "scene.mountainScale", "scene.ambientIntensity", "material.faceMode", "material.roughness", "material.clearcoat", "material.spectralTint"],
-        invalidatedBy: ["scene.preset", "scene.skyGradient", "scene.groundGradient", "scene.paletteMode", "scene.horizon", "scene.horizonSharpness", "scene.mountainShape", "scene.mountainCharacter", "scene.mountainScale", "scene.ambientIntensity", "material.faceMode", "material.roughness", "material.clearcoat", "material.spectralTint", "material.extrusionMode", "material.extrusionColor"],
+        inputs: ["scene.preset", "scene.paletteMode", "scene.skyGradient", "scene.groundGradient", "scene.horizon", "scene.mountainShape", "scene.mountainCharacter", "scene.mountainScale", "scene.ambientIntensity", "material.faceMode", "material.roughness", "material.clearcoat", "material.spectralTint", "material.surfaceMode", "material.surfaceAmount", "material.surfaceScale"],
+        invalidatedBy: ["scene.preset", "scene.skyGradient", "scene.groundGradient", "scene.paletteMode", "scene.horizon", "scene.horizonSharpness", "scene.mountainShape", "scene.mountainCharacter", "scene.mountainScale", "scene.ambientIntensity", "material.faceMode", "material.roughness", "material.clearcoat", "material.spectralTint", "material.surfaceMode", "material.surfaceAmount", "material.surfaceScale", "material.extrusionMode", "material.extrusionColor"],
         cacheKey: ["reflectionTexture", "material.extrusionMode"],
       },
       {

@@ -7,7 +7,9 @@ import type { ToolcraftState } from "@/toolcraft/runtime";
 import {
   createInfiniteChromePreset,
   resolveInfiniteChromeEnvironmentId,
+  resolveInfiniteChromeSurfaceMode,
 } from "./infinite-chrome-playground";
+import { appSchema } from "./app-schema";
 
 function stateWithValues(values: Record<string, unknown>): ToolcraftState {
   return { values } as unknown as ToolcraftState;
@@ -40,6 +42,28 @@ describe("createInfiniteChromePreset", () => {
 
     expect(preset.type.tracking).toBe(0.125);
     expect(preset.type.lineHeight).toBe(1.32);
+  });
+
+  it("offers every bundled display face and falls back from stale font ids", () => {
+    const typography = appSchema.panels.controls?.sections.find(
+      (section) => section.title === "Typography",
+    );
+    expect(typography?.controls.family.options).toHaveLength(9);
+    expect(typography?.controls.family.options?.map((option) => option.label)).toContain("Bungee");
+    expect(createInfiniteChromePreset(stateWithValues({ "type.family": "bungee" })).type.family).toBe("bungee");
+    expect(createInfiniteChromePreset(stateWithValues({ "type.family": "removed-font" })).type.family).toBe("monumental");
+  });
+
+  it("maps procedural surface controls without changing the reflected environment", () => {
+    const preset = createInfiniteChromePreset(stateWithValues({
+      "material.surfaceMode": "weathered",
+      "material.surfaceAmount": 0.64,
+      "material.surfaceScale": 2.2,
+    }));
+    expect(preset.material.surfaceMode).toBe("weathered");
+    expect(preset.material.surfaceAmount).toBe(0.64);
+    expect(preset.material.surfaceScale).toBe(2.2);
+    expect(resolveInfiniteChromeSurfaceMode("legacy-scratches")).toBe("hand-polished");
   });
 
   it("ignores legacy material-tone state now that palettes belong to environments", () => {

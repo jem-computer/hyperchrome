@@ -3,12 +3,8 @@ import * as React from "react";
 import * as THREE from "three/webgpu";
 import { vec3 } from "three/tsl";
 import { TextGeometry } from "three/addons/geometries/TextGeometry.js";
-import { FontLoader, type Font } from "three/addons/loaders/FontLoader.js";
+import type { Font } from "three/addons/loaders/FontLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-
-import helvetikerBold from "../../public/fonts/helvetiker_bold.typeface.json";
-import optimerBold from "../../public/fonts/optimer_bold.typeface.json";
-import gentilisBold from "../../public/fonts/gentilis_bold.typeface.json";
 
 import {
   normalizeInfiniteChromeCapturePixels,
@@ -34,6 +30,7 @@ import {
   resolveChromeLineOffset,
   resolveChromeLockupPosition,
 } from "./typography";
+import { createInfiniteChromeTypefaceMap } from "./typefaces";
 import type { InfiniteChromePreset } from "./types";
 
 export type InfiniteChromeTextProps = {
@@ -72,7 +69,13 @@ function splitTitle(preset: InfiniteChromePreset): string[] {
 }
 
 function applyDisplaySlant(geometry: THREE.BufferGeometry, family: InfiniteChromePreset["type"]["family"]): void {
-  const displaySlant = family === "wide" ? -0.16 : family === "condensed" ? -0.1 : -0.035;
+  const displaySlant = family === "wide"
+    ? -0.16
+    : family === "condensed"
+      ? -0.1
+      : family === "monumental"
+        ? -0.035
+        : 0;
   geometry.applyMatrix4(new THREE.Matrix4().set(
     1, displaySlant, 0, 0,
     0, 1, 0, 0,
@@ -248,15 +251,8 @@ export function InfiniteChromeText({
       "InfiniteChromeText needs an <InfiniteChromeProvider> or explicit preset and reflectionTexture.",
     );
   }
-  const fonts = React.useMemo(() => {
-    const loader = new FontLoader();
-    return {
-      condensed: loader.parse(helvetikerBold as unknown as Parameters<FontLoader["parse"]>[0]),
-      monumental: loader.parse(gentilisBold as unknown as Parameters<FontLoader["parse"]>[0]),
-      wide: loader.parse(optimerBold as unknown as Parameters<FontLoader["parse"]>[0]),
-    };
-  }, []);
-  const font = injectedFont ?? fonts[preset.type.family];
+  const fonts = React.useMemo(createInfiniteChromeTypefaceMap, []);
+  const font = injectedFont ?? fonts[preset.type.family] ?? fonts.monumental;
   const typeKey = JSON.stringify(preset.type);
   const geometryKey = JSON.stringify({ geometry: preset.geometry, type: preset.type });
   const lines = React.useMemo(() => splitTitle(preset), [typeKey]);
@@ -282,7 +278,13 @@ export function InfiniteChromeText({
     [geometries],
   );
 
-  const familyScale = preset.type.family === "condensed" ? 0.75 : preset.type.family === "monumental" ? 1.04 : 1.08;
+  const familyScale = preset.type.family === "condensed"
+    ? 0.75
+    : preset.type.family === "monumental"
+      ? 1.04
+      : preset.type.family === "wide"
+        ? 1.08
+        : 1;
   const layouts = React.useMemo<ChromeLineLayout[]>(() => geometries.map((geometry, index) => {
     const width = geometry.boundingBox ? geometry.boundingBox.max.x - geometry.boundingBox.min.x : 1;
     const targetWidth = lines.length > 1 ? 6.04 : 6.55;

@@ -70,6 +70,37 @@ function Product() {
 
 For a custom material arrangement, `useInfiniteChromeMaterials()` returns the stable `[face, extrusion]` material bundle. Continuous roughness, clearcoat, tint, and side-color changes update those objects in place.
 
+The face material also supports a procedural micro-surface that bends the reflected world without painting a texture over it:
+
+```tsx
+const preset = {
+  ...infiniteChromeDefaultPreset,
+  material: {
+    ...infiniteChromeDefaultPreset.material,
+    surfaceMode: "weathered", // polished | hand-polished | brushed | weathered
+    surfaceAmount: 0.18,
+    surfaceScale: 1.25,
+  },
+};
+```
+
+`polished` keeps the chrome optically smooth. The other modes perturb the physical surface normal with a small procedural field, so the same sun, mountains, terrain, and arbitrary host environment remain visible while their reflections pick up hand-polished waviness, directional brushing, or restrained dings. No image normal map is required, and the shader cost stays fixed as the controls change.
+
+## Bundled typefaces
+
+`InfiniteChromeText` includes nine synchronous Three.js outline fonts: Monumental Serif, Alfa Slab One, Ultra, Archivo Black, Titan One, Bungee, Audiowide, Wide Display, and Condensed Sans. Use the public catalog to build a host picker without duplicating ids:
+
+```tsx
+import { infiniteChromeTypefaces } from "@impeccable/infinite-chrome";
+
+const options = infiniteChromeTypefaces.map(({ id, label }) => ({
+  value: id,
+  label,
+}));
+```
+
+The converted font assets ship with the package and do not depend on network font loading. Their source licenses are recorded in [FONT-LICENSES.md](FONT-LICENSES.md).
+
 ## ChromeTone environment presets
 
 The reusable library includes eight complete reflected worlds extracted from the original ChromeTone V2 Photoshop gradient library: Desert Chrome 01 and 02, Blue Sea, Pink Cloud, Blue / Red, 80s, Gold, and Hot Sunset. The decoded base ramp supplies the sky and ground palettes; Infinite Chrome adds the sun, stars, mountain ranges, terrain, and atmosphere before the physical chrome samples that complete environment.
@@ -134,6 +165,8 @@ The reflection texture and visible camera plate are deliberately separate. Passi
 - `InfiniteChromeScene`
 - `InfiniteChromeCanvas`
 - serializable scene and ChromeTone environment presets
+- bundled outline typeface catalog and parser
+- procedural polished, hand-polished, brushed, and weathered surface profiles
 - low-level environment, palette, and material factories
 
 ## Playground development

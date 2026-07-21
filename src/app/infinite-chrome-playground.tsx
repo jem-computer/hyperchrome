@@ -16,6 +16,7 @@ import {
   getInfiniteChromeEnvironmentPreset,
   infiniteChromeDefaultPreset,
   infiniteChromeEnvironmentPresets,
+  isInfiniteChromeTypefaceId,
   updateDesertEnvironmentTexture,
   type ChromeGradient,
   type InfiniteChromePreset,
@@ -61,6 +62,14 @@ export function resolveInfiniteChromeEnvironmentId(value: string): string {
     : infiniteChromeDefaultPreset.scene.preset;
 }
 
+export function resolveInfiniteChromeSurfaceMode(
+  value: string,
+): NonNullable<InfiniteChromePreset["material"]["surfaceMode"]> {
+  return value === "polished" || value === "hand-polished" || value === "brushed" || value === "weathered"
+    ? value
+    : infiniteChromeDefaultPreset.material.surfaceMode ?? "hand-polished";
+}
+
 export function createInfiniteChromePreset(state: ToolcraftState): InfiniteChromePreset {
   const fallback = infiniteChromeDefaultPreset;
   const requestedEnvironmentId = stringValue(state, "scene.preset", fallback.scene.preset);
@@ -70,10 +79,13 @@ export function createInfiniteChromePreset(state: ToolcraftState): InfiniteChrom
   const recoveredEnvironment = requestedEnvironmentId === environmentId
     ? null
     : getInfiniteChromeEnvironmentPreset(environmentId);
+  const requestedTypeface = stringValue(state, "type.family", fallback.type.family);
   return {
     type: {
       content: stringValue(state, "type.content", fallback.type.content),
-      family: stringValue(state, "type.family", fallback.type.family) as InfiniteChromePreset["type"]["family"],
+      family: isInfiniteChromeTypefaceId(requestedTypeface)
+        ? requestedTypeface
+        : fallback.type.family,
       lineHeight: numberValue(state, "type.lineHeight", fallback.type.lineHeight ?? 1),
       lineMode: stringValue(state, "type.lineMode", fallback.type.lineMode) as InfiniteChromePreset["type"]["lineMode"],
       tracking: numberValue(state, "type.tracking", fallback.type.tracking ?? 0),
@@ -116,6 +128,11 @@ export function createInfiniteChromePreset(state: ToolcraftState): InfiniteChrom
       faceMode: stringValue(state, "material.faceMode", fallback.material.faceMode) as InfiniteChromePreset["material"]["faceMode"],
       roughness: numberValue(state, "material.roughness", fallback.material.roughness),
       spectralTint: numberValue(state, "material.spectralTint", fallback.material.spectralTint),
+      surfaceAmount: numberValue(state, "material.surfaceAmount", fallback.material.surfaceAmount ?? 0.14),
+      surfaceMode: resolveInfiniteChromeSurfaceMode(
+        stringValue(state, "material.surfaceMode", fallback.material.surfaceMode ?? "hand-polished"),
+      ),
+      surfaceScale: numberValue(state, "material.surfaceScale", fallback.material.surfaceScale ?? 1),
     },
     optics: {
       blackMist: numberValue(state, "optics.blackMist", fallback.optics.blackMist),

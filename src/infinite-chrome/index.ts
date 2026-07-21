@@ -34,6 +34,15 @@ export type {
 export { createChromeMaterials } from "./material";
 export type { ChromeMaterialBundle } from "./material";
 export {
+  createInfiniteChromeTypefaceMap,
+  infiniteChromeTypefaces,
+  isInfiniteChromeTypefaceId,
+} from "./typefaces";
+export type {
+  InfiniteChromeTypeface,
+  InfiniteChromeTypefaceId,
+} from "./typefaces";
+export {
   createChromeToneEnvironmentGradients,
   getInfiniteChromeTonePalette,
   infiniteChromeTonePalettes,

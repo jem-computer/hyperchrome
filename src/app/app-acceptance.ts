@@ -448,7 +448,7 @@ export const starterControlSectionInventory: readonly ToolcraftControlSectionInv
     title: "Typography",
     entity: "title mesh",
     workflowStage: "content",
-    groupingReason: "Copy, cut, tracking, and stacked line spacing all rebuild or reframe the title mesh.",
+    groupingReason: "Copy, bundled typeface, tracking, and stacked line spacing all rebuild or reframe the title mesh.",
     targets: ["type.content", "type.family", "type.lineMode", "type.tracking", "type.lineHeight"],
   },
   {
@@ -495,6 +495,13 @@ export const starterControlSectionInventory: readonly ToolcraftControlSectionInv
     workflowStage: "surface",
     groupingReason: "Roughness, coat, spectral tint, and side treatment jointly define the physical material response.",
     targets: ["material.faceMode", "material.roughness", "material.clearcoat", "material.spectralTint", "material.extrusionMode", "material.extrusionColor"],
+  },
+  {
+    title: "Surface",
+    entity: "chrome surface texture",
+    workflowStage: "surface",
+    groupingReason: "Texture character, perturbation amount, and scale jointly define small normal variations without replacing the reflected environment.",
+    targets: ["material.surfaceMode", "material.surfaceAmount", "material.surfaceScale"],
   },
   {
     title: "Optics",

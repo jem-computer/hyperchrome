@@ -90,6 +90,9 @@ export const infiniteChromeDefaultPreset: InfiniteChromePreset = {
     faceMode: "mixed",
     roughness: 0.12,
     spectralTint: 0.42,
+    surfaceAmount: 0.14,
+    surfaceMode: "hand-polished",
+    surfaceScale: 1,
   },
   optics: {
     blackMist: 0.25,

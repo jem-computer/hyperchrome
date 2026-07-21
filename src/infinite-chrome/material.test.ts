@@ -3,7 +3,11 @@ import { readFileSync } from "node:fs";
 import * as THREE from "three/webgpu";
 import { describe, expect, it } from "vitest";
 
-import { createChromeMaterials, resolveFaceMaterialResponse } from "./material";
+import {
+  createChromeMaterials,
+  resolveFaceMaterialResponse,
+  resolveSurfaceProfile,
+} from "./material";
 import { infiniteChromeDefaultPreset } from "./presets";
 
 describe("chrome material updates", () => {
@@ -19,6 +23,9 @@ describe("chrome material updates", () => {
     updated.material.clearcoat = 0.58;
     updated.material.spectralTint = 0.74;
     updated.material.extrusionColor = "#F06A3C";
+    updated.material.surfaceAmount = 0.68;
+    updated.material.surfaceMode = "weathered";
+    updated.material.surfaceScale = 2.4;
     bundle.update(updated);
 
     expect(bundle.materials[0]).toBe(face);
@@ -29,10 +36,23 @@ describe("chrome material updates", () => {
     expect(face.envNode).toBeTruthy();
     expect(face.clearcoatNode).toBeTruthy();
     expect(face.iridescenceNode).toBeTruthy();
+    expect(face.normalNode).toBeTruthy();
     expect(side.color.getHexString().toUpperCase()).toBe("F06A3C");
 
     bundle.dispose();
     texture.dispose();
+  });
+
+  it("keeps surface character procedural and disables perturbation for polished chrome", () => {
+    expect(resolveSurfaceProfile("polished").gain).toBe(0);
+    expect(resolveSurfaceProfile("hand-polished").axis).toEqual([0.55, 2.6, 0.55]);
+    expect(resolveSurfaceProfile("brushed").axis[1]).toBeGreaterThan(10);
+    expect(resolveSurfaceProfile("weathered").axis[0]).toBeGreaterThan(2);
+
+    const source = readFileSync(new URL("./material.ts", import.meta.url), "utf8");
+    expect(source).toContain("mx_fractal_noise_float");
+    expect(source).toContain("face.normalNode");
+    expect(source).not.toContain("normalMap");
   });
 
   it("samples the complete reflection texture without a color replacement LUT", () => {

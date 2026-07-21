@@ -1,5 +1,22 @@
 import * as THREE from "three/webgpu";
-import { abs, equirectUV, float, mix, normalWorld, positionLocal, reflectVector, smoothstep, texture, uniform, vec2, vec3 } from "three/tsl";
+import {
+  Fn,
+  abs,
+  equirectUV,
+  float,
+  mix,
+  mx_fractal_noise_float,
+  normalView,
+  normalWorld,
+  positionLocal,
+  reflectVector,
+  smoothstep,
+  texture,
+  transformNormalToView,
+  uniform,
+  vec2,
+  vec3,
+} from "three/tsl";
 
 import type { InfiniteChromePreset } from "./types";
 
@@ -15,6 +32,20 @@ export type FaceMaterialResponse = {
   planarMix: number;
   roughnessScale: number;
 };
+
+export type SurfaceProfile = {
+  axis: [number, number, number];
+  gain: number;
+};
+
+export function resolveSurfaceProfile(
+  mode: NonNullable<InfiniteChromePreset["material"]["surfaceMode"]> | undefined,
+): SurfaceProfile {
+  if (mode === "polished") return { axis: [0.55, 2.6, 0.55], gain: 0 };
+  if (mode === "brushed") return { axis: [0.32, 13.5, 0.32], gain: 0.46 };
+  if (mode === "weathered") return { axis: [2.8, 3.6, 2.8], gain: 0.72 };
+  return { axis: [0.55, 2.6, 0.55], gain: 1 };
+}
 
 export function resolveFaceMaterialResponse(
   mode: InfiniteChromePreset["material"]["faceMode"],
@@ -46,6 +77,12 @@ export function createChromeMaterials(
   const clearcoatStrength = uniform(preset.material.clearcoat * 0.72);
   const clearcoatRoughness = uniform(Math.max(0.02, preset.material.roughness * 0.28));
   const spectralStrength = uniform(preset.material.spectralTint);
+  const initialSurfaceProfile = resolveSurfaceProfile(preset.material.surfaceMode);
+  const surfaceAmount = uniform(
+    (preset.material.surfaceAmount ?? 0.14) * initialSurfaceProfile.gain,
+  );
+  const surfaceScale = uniform(preset.material.surfaceScale ?? 1);
+  const surfaceAxis = uniform(new THREE.Vector3(...initialSurfaceProfile.axis));
   const physicalReflection = texture(reflectionTexture, equirectUV(reflectVector)).bias(reflectionMipBias).rgb;
   const planarProbeUv = vec2(
     positionLocal.x.mul(0.072).add(0.5).add(reflectVector.x.mul(0.16)),
@@ -65,6 +102,21 @@ export function createChromeMaterials(
   face.clearcoatNode = clearcoatStrength;
   face.clearcoatRoughnessNode = clearcoatRoughness;
   face.iridescenceNode = spectralStrength.mul(0.35);
+  face.normalNode = Fn(() => {
+    const p = positionLocal.mul(surfaceAxis).mul(surfaceScale).toVar();
+    const epsilon = float(0.06);
+    const center = mx_fractal_noise_float(p, 2, 2, 0.5, 1);
+    const dx = mx_fractal_noise_float(p.add(vec3(epsilon, 0, 0)), 2, 2, 0.5, 1);
+    const dy = mx_fractal_noise_float(p.add(vec3(0, epsilon, 0)), 2, 2, 0.5, 1);
+    const dz = mx_fractal_noise_float(p.add(vec3(0, 0, epsilon)), 2, 2, 0.5, 1);
+    const gradient = vec3(
+      dx.sub(center).mul(0.35),
+      dy.sub(center),
+      dz.sub(center).mul(0.35),
+    ).div(epsilon);
+    const perturbation = transformNormalToView(gradient).mul(surfaceAmount.mul(0.055));
+    return normalView.add(perturbation).normalize();
+  })();
 
   const updateFace = (next: InfiniteChromePreset): void => {
     const response = resolveFaceMaterialResponse(next.material.faceMode, next.material.clearcoat);
@@ -83,6 +135,10 @@ export function createChromeMaterials(
     clearcoatStrength.value = response.clearcoat;
     clearcoatRoughness.value = face.clearcoatRoughness;
     spectralStrength.value = next.material.spectralTint;
+    const nextSurfaceProfile = resolveSurfaceProfile(next.material.surfaceMode);
+    surfaceAmount.value = (next.material.surfaceAmount ?? 0.14) * nextSurfaceProfile.gain;
+    surfaceScale.value = next.material.surfaceScale ?? 1;
+    surfaceAxis.value.set(...nextSurfaceProfile.axis);
   };
 
   if (preset.material.extrusionMode === "chrome") {

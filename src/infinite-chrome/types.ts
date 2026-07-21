@@ -1,3 +1,5 @@
+import type { InfiniteChromeTypefaceId } from "./typefaces";
+
 export type ChromeGradientStop = {
   color: string;
   opacity: number;
@@ -29,7 +31,7 @@ export type ChromeToneStop = {
 export type InfiniteChromePreset = {
   type: {
     content: string;
-    family: "wide" | "condensed" | "monumental";
+    family: InfiniteChromeTypefaceId;
     lineHeight?: number;
     lineMode: "single" | "stacked";
     tracking?: number;
@@ -63,6 +65,9 @@ export type InfiniteChromePreset = {
     faceMode: "clearcoat" | "mirror" | "mixed";
     roughness: number;
     spectralTint: number;
+    surfaceAmount?: number;
+    surfaceMode?: "brushed" | "hand-polished" | "polished" | "weathered";
+    surfaceScale?: number;
   };
   optics: {
     blackMist: number;
