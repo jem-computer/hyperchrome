@@ -1,6 +1,5 @@
 import * as THREE from "three/webgpu";
 
-import { infiniteChromeTonePalettes } from "./tones";
 import { resolveMountainBlur, sampleMountainProfile } from "./mountain-profile";
 import type { ChromeGradient, InfiniteChromePreset } from "./types";
 
@@ -234,8 +233,6 @@ export function updateDesertEnvironmentTexture(
   };
 
   const skyStops = preset.scene.skyGradient.stops;
-  const groundStops = preset.scene.groundGradient.stops;
-  const isChromeToneEnvironment = preset.scene.preset in infiniteChromeTonePalettes;
   const chromeToneMountainColor = darkestGradientColor(
     preset.scene.groundGradient,
     "#120C08",
@@ -250,23 +247,15 @@ export function updateDesertEnvironmentTexture(
   drawRange(
     34,
     1.04,
-    isChromeToneEnvironment
-      ? shadedColorWithAlpha(chromeToneMountainColor, 0.34, 0.94)
-      : colorWithAlpha(groundStops[Math.min(1, Math.max(0, groundStops.length - 1))]?.color, 0.94, "#5B3517"),
-    isChromeToneEnvironment
-      ? shadedColorWithAlpha(chromeToneMountainColor, 0.34, 0)
-      : colorWithAlpha(groundStops[Math.min(1, Math.max(0, groundStops.length - 1))]?.color, 0, "#5B3517"),
+    shadedColorWithAlpha(chromeToneMountainColor, 0.34, 0.94),
+    shadedColorWithAlpha(chromeToneMountainColor, 0.34, 0),
     0,
   );
   drawRange(
     58,
     0.64,
-    isChromeToneEnvironment
-      ? shadedColorWithAlpha(chromeToneMountainColor, 0.18, 0.9)
-      : colorWithAlpha(groundStops[0]?.color, 0.9, "#120C08"),
-    isChromeToneEnvironment
-      ? shadedColorWithAlpha(chromeToneMountainColor, 0.18, 0)
-      : colorWithAlpha(groundStops[0]?.color, 0, "#120C08"),
+    shadedColorWithAlpha(chromeToneMountainColor, 0.18, 0.9),
+    shadedColorWithAlpha(chromeToneMountainColor, 0.18, 0),
     0.41,
   );
 
@@ -289,18 +278,6 @@ export function updateDesertEnvironmentTexture(
   context.ellipse(canvas.width * 0.73, horizonY + canvas.height * 0.34, canvas.width * 0.46, canvas.height * 0.14, 0.06, 0, Math.PI * 2);
   context.fill();
   context.restore();
-
-  const atmosphereTints: Record<string, string> = {
-    "high-noon": "rgba(220, 154, 76, 0.055)",
-    "golden-hour": "rgba(255, 74, 24, 0.18)",
-    "blue-shift": "rgba(62, 104, 255, 0.22)",
-    "storm-front": "rgba(98, 108, 119, 0.12)",
-    "dusk-fade": "rgba(183, 51, 255, 0.05)",
-  };
-  context.globalCompositeOperation = "color";
-  context.fillStyle = atmosphereTints[preset.scene.preset] ?? "rgba(255, 255, 255, 0)";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.globalCompositeOperation = "source-over";
 
   if (!includeBackground) context.clearRect(0, 0, canvas.width, canvas.height);
 

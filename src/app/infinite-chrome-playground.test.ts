@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 
 import type { ToolcraftState } from "@/toolcraft/runtime";
 
-import { createInfiniteChromePreset } from "./infinite-chrome-playground";
+import {
+  createInfiniteChromePreset,
+  resolveInfiniteChromeEnvironmentId,
+} from "./infinite-chrome-playground";
 
 function stateWithValues(values: Record<string, unknown>): ToolcraftState {
   return { values } as unknown as ToolcraftState;
@@ -79,5 +82,22 @@ describe("createInfiniteChromePreset", () => {
     }));
 
     expect("fogDensity" in preset.scene).toBe(false);
+  });
+
+  it("recovers removed environment ids to the current default world", () => {
+    expect(resolveInfiniteChromeEnvironmentId("high-noon")).toBe("desert-chrome-01");
+    expect(resolveInfiniteChromeEnvironmentId("pink-cloud")).toBe("pink-cloud");
+    const recovered = createInfiniteChromePreset(stateWithValues({
+      "scene.preset": "storm-front",
+      "scene.skyGradient": {
+        angle: 180,
+        gradientType: "linear",
+        stops: [{ color: "#123456", opacity: 100, position: "0%" }],
+      },
+    }));
+    expect(recovered.scene.preset).toBe("desert-chrome-01");
+    expect(recovered.scene.skyGradient).toEqual(
+      createInfiniteChromePreset(stateWithValues({})).scene.skyGradient,
+    );
   });
 });

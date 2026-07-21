@@ -10,6 +10,23 @@ Infinite Chrome is a single-artifact WebGPU-first material playground and an emb
 
 ## Decision Trail
 
+### Iteration 17: Remove legacy environment presets
+
+- Request: Remove the old environment presets so the Environment picker contains only the new ChromeTone color chips.
+- Task type: Tier 3 public environment library, schema picker, persisted-state recovery, renderer cleanup, and static-asset removal.
+- User-visible result: Environment Presets now shows exactly Desert Chrome 01, Desert Chrome 02, Blue Sea, Pink Cloud, Blue / Red, 80s, Gold, and Hot Sunset. High Noon, Golden Hour, Blue Shift, Storm Front, and Dusk Fade are gone, and Desert Chrome 01 is the coherent default for fresh state, reset, the reusable library, and removed legacy ids.
+- Source/reference checked: The live Environment picker at `http://localhost:3002/`, public environment registry, Toolcraft schema defaults and persistence boundary, retained environment renderer branches, and the five static WebP thumbnails.
+- Reference inputs: User request and the live persisted 80s Chrome scene.
+- Docs/contracts read: `workflow.md`; brainstorming, writing-plans, Toolcraft browser, and in-app browser skills; control selection; layout; schema reference; component rules; and acceptance testing.
+- Contract rules applied: `controls-product-coverage`, `controls-layout-heuristics`, `renderer-technique-inventory`, `acceptance-product-observable`, `persistence-policy-explicit`, `performance-coverage-levels`, and `workflow-required`.
+- Decision: Make the eight decoded ChromeTone ramps the complete public environment registry, derive every fresh/reset default from Desert Chrome 01, normalize unknown ids at both the Toolcraft adapter and mounted state boundary, and delete branches and assets that existed only for the five legacy worlds.
+- Alternatives rejected: Hiding old chips while retaining public presets would leave two contradictory environment libraries. Bumping the persistence version would discard unrelated user edits. Keeping legacy ids as aliases would continue to expose unsupported worlds through the reusable API and copied settings.
+- State/output mapping: `scene.preset` accepts one of eight current ids; selecting a chip applies its complete reflected-world settings; section reset selects Desert Chrome 01; a removed persisted id is replaced with Desert Chrome 01 and its environment settings before product output settles; and the physical material continues to sample the same retained environment texture.
+- Files changed: Public preset registry/defaults and tests, Toolcraft schema and adapter tests, environment renderer cleanup, five removed WebP thumbnails, `remove-legacy-environments-plan.md`, and this worklog.
+- Verification: `npm run ai:check`, 29 focused preset/environment/adapter tests, full TypeScript checking, and app plus embeddable-library production builds passed. In the controlled browser, the picker exposed exactly eight current chips and zero instances of all five legacy choices; selecting Desert Chrome 01 advanced render frames from 2 to 4; Environment reset selected Desert Chrome 01; and the original 80s Chrome selection was restored, advancing render frames to 10 with no console errors. `npm run verify:quick` passed workflow skills, Toolcraft docs/integrity, all 12 localhost-port checks, and 264 source/product tests before the same 37 starter-era schema, acceptance, and performance expectations failed.
+- Skipped checks: The full performance checkpoint is not required for this post-first-working non-performance edit because the pass removes five options, five static assets, one renderer condition, and one tint pass without increasing resolution, shader work, or interaction workload.
+- Risks: Risk: Historical settings files can still contain removed ids, but import and persisted state recover to Desert Chrome 01 rather than rendering an unlisted state. Historical worklog and plan prose still names the removed worlds as prior evidence, not as current product options.
+
 ### Iteration 16: Environment, material, and composition finish pass
 
 - Request: Make the mountain controls visibly meaningful, clarify and repair the face material modes, use restrained optics defaults, keep every title inside its composition, make Unified/Split mean one versus two environment gradients, and remove the contrast mismatch outside the authored frame.

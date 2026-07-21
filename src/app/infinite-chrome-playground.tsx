@@ -15,6 +15,7 @@ import {
   InfiniteChromeCanvas,
   getInfiniteChromeEnvironmentPreset,
   infiniteChromeDefaultPreset,
+  infiniteChromeEnvironmentPresets,
   updateDesertEnvironmentTexture,
   type ChromeGradient,
   type InfiniteChromePreset,
@@ -54,8 +55,21 @@ function vectorValue(state: ToolcraftState, target: string, fallback: [number, n
   return Number.isFinite(x) && Number.isFinite(y) ? [x, y] : fallback;
 }
 
+export function resolveInfiniteChromeEnvironmentId(value: string): string {
+  return Object.hasOwn(infiniteChromeEnvironmentPresets, value)
+    ? value
+    : infiniteChromeDefaultPreset.scene.preset;
+}
+
 export function createInfiniteChromePreset(state: ToolcraftState): InfiniteChromePreset {
   const fallback = infiniteChromeDefaultPreset;
+  const requestedEnvironmentId = stringValue(state, "scene.preset", fallback.scene.preset);
+  const environmentId = resolveInfiniteChromeEnvironmentId(
+    requestedEnvironmentId,
+  );
+  const recoveredEnvironment = requestedEnvironmentId === environmentId
+    ? null
+    : getInfiniteChromeEnvironmentPreset(environmentId);
   return {
     type: {
       content: stringValue(state, "type.content", fallback.type.content),
@@ -65,18 +79,27 @@ export function createInfiniteChromePreset(state: ToolcraftState): InfiniteChrom
       tracking: numberValue(state, "type.tracking", fallback.type.tracking ?? 0),
     },
     scene: {
-      ambientIntensity: numberValue(state, "scene.ambientIntensity", fallback.scene.ambientIntensity),
+      ambientIntensity: recoveredEnvironment?.ambientIntensity
+        ?? numberValue(state, "scene.ambientIntensity", fallback.scene.ambientIntensity),
       background: stringValue(state, "scene.background", fallback.scene.background),
       backdropMode: stringValue(state, "appearance.plateMode", fallback.scene.backdropMode) as InfiniteChromePreset["scene"]["backdropMode"],
-      groundGradient: gradientValue(state, "scene.groundGradient", fallback.scene.groundGradient),
-      horizon: numberValue(state, "scene.horizon", fallback.scene.horizon),
-      horizonSharpness: numberValue(state, "scene.horizonSharpness", fallback.scene.horizonSharpness),
-      mountainCharacter: numberValue(state, "scene.mountainCharacter", fallback.scene.mountainCharacter),
-      mountainScale: numberValue(state, "scene.mountainScale", fallback.scene.mountainScale),
-      mountainShape: stringValue(state, "scene.mountainShape", fallback.scene.mountainShape) as InfiniteChromePreset["scene"]["mountainShape"],
-      paletteMode: stringValue(state, "scene.paletteMode", fallback.scene.paletteMode) as InfiniteChromePreset["scene"]["paletteMode"],
-      preset: stringValue(state, "scene.preset", fallback.scene.preset),
-      skyGradient: gradientValue(state, "scene.skyGradient", fallback.scene.skyGradient),
+      groundGradient: recoveredEnvironment?.groundGradient
+        ?? gradientValue(state, "scene.groundGradient", fallback.scene.groundGradient),
+      horizon: recoveredEnvironment?.horizon
+        ?? numberValue(state, "scene.horizon", fallback.scene.horizon),
+      horizonSharpness: recoveredEnvironment?.horizonSharpness
+        ?? numberValue(state, "scene.horizonSharpness", fallback.scene.horizonSharpness),
+      mountainCharacter: recoveredEnvironment?.mountainCharacter
+        ?? numberValue(state, "scene.mountainCharacter", fallback.scene.mountainCharacter),
+      mountainScale: recoveredEnvironment?.mountainScale
+        ?? numberValue(state, "scene.mountainScale", fallback.scene.mountainScale),
+      mountainShape: recoveredEnvironment?.mountainShape
+        ?? stringValue(state, "scene.mountainShape", fallback.scene.mountainShape) as InfiniteChromePreset["scene"]["mountainShape"],
+      paletteMode: recoveredEnvironment?.paletteMode
+        ?? stringValue(state, "scene.paletteMode", fallback.scene.paletteMode) as InfiniteChromePreset["scene"]["paletteMode"],
+      preset: environmentId,
+      skyGradient: recoveredEnvironment?.skyGradient
+        ?? gradientValue(state, "scene.skyGradient", fallback.scene.skyGradient),
     },
     geometry: {
       bevel: numberValue(state, "geometry.bevel", fallback.geometry.bevel),
@@ -181,10 +204,19 @@ export function InfiniteChromePlayground(): React.JSX.Element {
   const { dispatch, state } = useToolcraft();
   const labRef = React.useRef<HTMLDivElement>(null);
   const [environmentRevision, setEnvironmentRevision] = React.useState(0);
-  const environmentId = stringValue(state, "scene.preset", infiniteChromeDefaultPreset.scene.preset);
-  const previousEnvironmentId = React.useRef(environmentId);
+  const requestedEnvironmentId = stringValue(state, "scene.preset", infiniteChromeDefaultPreset.scene.preset);
+  const environmentId = resolveInfiniteChromeEnvironmentId(requestedEnvironmentId);
+  const previousEnvironmentId = React.useRef(requestedEnvironmentId);
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
+    if (requestedEnvironmentId !== environmentId) {
+      dispatch({
+        history: "skip",
+        target: "scene.preset",
+        type: "controls.setValue",
+        value: environmentId,
+      });
+    }
     if (previousEnvironmentId.current === environmentId) return;
     previousEnvironmentId.current = environmentId;
     const environment = getInfiniteChromeEnvironmentPreset(environmentId);
@@ -198,7 +230,7 @@ export function InfiniteChromePlayground(): React.JSX.Element {
         value,
       });
     }
-  }, [dispatch, environmentId]);
+  }, [dispatch, environmentId, requestedEnvironmentId]);
 
   const preset = React.useMemo(() => createInfiniteChromePreset(state), [state]);
   const includeBackground = shouldIncludeToolcraftPreviewBackground({ state });

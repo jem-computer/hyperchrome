@@ -31,14 +31,28 @@ describe("Infinite Chrome environment presets", () => {
       expect(settings.ambientIntensity).toBeGreaterThan(0);
     }
     expect("fogDensity" in infiniteChromeDefaultPreset.scene).toBe(false);
-    expect(Object.keys(infiniteChromeEnvironmentPresets)).toHaveLength(13);
+    expect(Object.keys(infiniteChromeEnvironmentPresets)).toEqual([
+      "desert-chrome-01",
+      "desert-chrome-02",
+      "blue-sea",
+      "pink-cloud",
+      "blue-red",
+      "eighties-silver",
+      "gold",
+      "hot-sunset",
+    ]);
     expect(infiniteChromeEnvironmentPresets["desert-chrome-01"].settings.mountainShape).toBe("serrated");
     expect(infiniteChromeEnvironmentPresets["hot-sunset"].settings.skyGradient.stops).toHaveLength(7);
+    expect(infiniteChromeDefaultPreset.scene.preset).toBe("desert-chrome-01");
+    expect(infiniteChromeDefaultPreset.scene.skyGradient).toEqual(
+      infiniteChromeEnvironmentPresets["desert-chrome-01"].settings.skyGradient,
+    );
+    expect(getInfiniteChromeEnvironmentPreset("high-noon")).toBeUndefined();
   });
 
   it("returns editable gradient copies instead of mutating authored presets", () => {
-    const first = getInfiniteChromeEnvironmentPreset("dusk-fade");
-    const second = getInfiniteChromeEnvironmentPreset("dusk-fade");
+    const first = getInfiniteChromeEnvironmentPreset("pink-cloud");
+    const second = getInfiniteChromeEnvironmentPreset("pink-cloud");
 
     expect(first).toBeDefined();
     expect(second).toBeDefined();

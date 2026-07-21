@@ -20,27 +20,7 @@ const chromeToneEnvironmentItems = (Object.keys(infiniteChromeTonePalettes) as C
   value: id,
 }));
 
-const skyGradient = {
-  angle: 180,
-  gradientType: "linear",
-  stops: [
-    { color: "#20384E", opacity: 100, position: "0%" },
-    { color: "#4D7896", opacity: 100, position: "42%" },
-    { color: "#B9D0D9", opacity: 100, position: "74%" },
-    { color: "#F1E3C1", opacity: 100, position: "100%" },
-  ],
-};
-
-const groundGradient = {
-  angle: 180,
-  gradientType: "linear",
-  stops: [
-    { color: "#2D1B0E", opacity: 100, position: "0%" },
-    { color: "#895528", opacity: 100, position: "46%" },
-    { color: "#CF8C35", opacity: 100, position: "74%" },
-    { color: "#F0C36B", opacity: 100, position: "100%" },
-  ],
-};
+const defaultEnvironment = infiniteChromeEnvironmentPresets["desert-chrome-01"].settings;
 
 export const appSchema = defineToolcraft({
   canvas: {
@@ -141,15 +121,8 @@ export const appSchema = defineToolcraft({
               type: "imagePicker",
               target: "scene.preset",
               label: "Environment Presets",
-              defaultValue: "high-noon",
-              items: [
-                { alt: "High Noon", src: "/presets/high-noon.webp", value: "high-noon" },
-                { alt: "Golden Hour", src: "/presets/golden-hour.webp", value: "golden-hour" },
-                { alt: "Blue Shift", src: "/presets/blue-shift.webp", value: "blue-shift" },
-                { alt: "Storm Front", src: "/presets/storm-front.webp", value: "storm-front" },
-                { alt: "Dusk Fade", src: "/presets/dusk-fade.webp", value: "dusk-fade" },
-                ...chromeToneEnvironmentItems,
-              ],
+              defaultValue: "desert-chrome-01",
+              items: chromeToneEnvironmentItems,
               orderRole: "primary",
               performanceRole: "responsiveness",
               performanceReason: "Presets swap a small palette and lighting parameter set.",
@@ -159,7 +132,7 @@ export const appSchema = defineToolcraft({
               target: "scene.paletteMode",
               label: "Environment Mode",
               description: "Unified uses one gradient across the whole reflection world. Split adds a separate ground gradient below the horizon.",
-              defaultValue: "split",
+              defaultValue: defaultEnvironment.paletteMode,
               options: [
                 { label: "Split", value: "split" },
                 { label: "Unified", value: "continuous" },
@@ -173,7 +146,7 @@ export const appSchema = defineToolcraft({
               target: "scene.skyGradient",
               label: "Sky",
               description: "The sky gradient becomes the complete environment gradient in Unified mode.",
-              defaultValue: skyGradient,
+              defaultValue: defaultEnvironment.skyGradient,
               orderRole: "color",
               performanceRole: "responsiveness",
               performanceReason: "Gradient edits regenerate a small environment canvas texture.",
@@ -182,7 +155,7 @@ export const appSchema = defineToolcraft({
               type: "gradient",
               target: "scene.groundGradient",
               label: "Ground",
-              defaultValue: groundGradient,
+              defaultValue: defaultEnvironment.groundGradient,
               orderRole: "color",
               performanceRole: "responsiveness",
               performanceReason: "Gradient edits regenerate a small environment canvas texture.",
@@ -192,7 +165,7 @@ export const appSchema = defineToolcraft({
               type: "slider",
               target: "scene.horizon",
               label: "Horizon",
-              defaultValue: 0.34,
+              defaultValue: defaultEnvironment.horizon,
               min: 0.2,
               max: 0.78,
               step: 0.01,
@@ -204,7 +177,7 @@ export const appSchema = defineToolcraft({
               type: "slider",
               target: "scene.ambientIntensity",
               label: "Ambient Light",
-              defaultValue: 0.34,
+              defaultValue: defaultEnvironment.ambientIntensity,
               min: 0,
               max: 1.2,
               step: 0.01,
@@ -221,7 +194,7 @@ export const appSchema = defineToolcraft({
               type: "select",
               target: "scene.mountainShape",
               label: "Shape",
-              defaultValue: "serrated",
+              defaultValue: defaultEnvironment.mountainShape,
               options: [
                 { label: "Serrated", value: "serrated" },
                 { label: "Soft Fold", value: "soft" },
@@ -236,7 +209,7 @@ export const appSchema = defineToolcraft({
               type: "slider",
               target: "scene.horizonSharpness",
               label: "Ridge Sharpness",
-              defaultValue: 0.72,
+              defaultValue: defaultEnvironment.horizonSharpness,
               min: 0,
               max: 1,
               step: 0.01,
@@ -248,7 +221,7 @@ export const appSchema = defineToolcraft({
               type: "slider",
               target: "scene.mountainScale",
               label: "Scale",
-              defaultValue: 1.8,
+              defaultValue: defaultEnvironment.mountainScale,
               min: 0.45,
               max: 2.4,
               step: 0.01,
@@ -260,7 +233,7 @@ export const appSchema = defineToolcraft({
               type: "slider",
               target: "scene.mountainCharacter",
               label: "Spikiness",
-              defaultValue: 0.86,
+              defaultValue: defaultEnvironment.mountainCharacter,
               min: 0,
               max: 1,
               step: 0.01,
