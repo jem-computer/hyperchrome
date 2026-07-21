@@ -6,6 +6,7 @@ import gentilisBold from "../../public/fonts/gentilis_bold.typeface.json";
 import {
   chromeLockupCenterX,
   createTrackedFont,
+  resolveChromeCompositionFit,
   resolveChromeLineHeight,
   resolveChromeLineOffset,
   resolveChromeLockupPosition,
@@ -40,7 +41,35 @@ describe("Infinite Chrome typography metrics", () => {
   });
 
   it("keeps single and stacked lockups on the camera's horizontal center", () => {
+    expect(chromeLockupCenterX).toBe(0);
     expect(resolveChromeLockupPosition(1)).toEqual([chromeLockupCenterX, 0, 0]);
     expect(resolveChromeLockupPosition(2)).toEqual([chromeLockupCenterX, 0.12, 0]);
+  });
+
+  it("fits wide lockups inside square and portrait compositions", () => {
+    const bounds = { minX: -3.275, maxX: 3.275, minY: -0.9, maxY: 0.9, minZ: -0.6, maxZ: 0.6 };
+    const square = resolveChromeCompositionFit({
+      aspect: 1,
+      bounds,
+      cameraDistance: 9.4,
+      fovDegrees: 31,
+    });
+    const portrait = resolveChromeCompositionFit({
+      aspect: 9 / 16,
+      bounds,
+      cameraDistance: 9.4,
+      fovDegrees: 31,
+    });
+    const wide = resolveChromeCompositionFit({
+      aspect: 16 / 10,
+      bounds,
+      cameraDistance: 9.4,
+      fovDegrees: 31,
+    });
+
+    expect(square).toBeLessThan(0.75);
+    expect(portrait).toBeLessThan(square);
+    expect(wide).toBeGreaterThan(square);
+    expect(wide).toBeLessThanOrEqual(1);
   });
 });

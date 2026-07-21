@@ -1,6 +1,7 @@
 import * as THREE from "three/webgpu";
 
 import { infiniteChromeTonePalettes } from "./tones";
+import { resolveMountainBlur, sampleMountainProfile } from "./mountain-profile";
 import type { ChromeGradient, InfiniteChromePreset } from "./types";
 
 function parseStopPosition(value: string): number {
@@ -46,23 +47,6 @@ function shadedColorWithAlpha(
 ): string {
   const color = new THREE.Color(hex).multiplyScalar(shade);
   return `rgba(${Math.round(color.r * 255)}, ${Math.round(color.g * 255)}, ${Math.round(color.b * 255)}, ${alpha})`;
-}
-
-function mountainNoise(
-  x: number,
-  shape: InfiniteChromePreset["scene"]["mountainShape"],
-  character: number,
-): number {
-  const t = x * Math.PI * 2;
-  const broad = Math.sin(t * 1.25 + 0.4) * 0.42 + Math.sin(t * 2.7 - 1.1) * 0.2;
-  const detail = Math.sin(t * 7.1 + 0.8) * 0.2 + Math.sin(t * 13.7) * 0.1;
-
-  if (shape === "soft") return broad * 0.72 + detail * 0.18;
-  if (shape === "swirl") return Math.sin(t * 1.4 + Math.sin(t * 2.2) * 1.8) * 0.48 + detail * 0.22;
-  if (shape === "mesa") return Math.tanh((broad + detail * 0.25) * 4) * 0.36;
-
-  const serrated = Math.sign(broad + detail) * Math.pow(Math.abs(broad + detail), 1.8);
-  return THREE.MathUtils.lerp(broad, serrated, 0.45 + character * 0.5);
 }
 
 export function createStarscapeTexture(): THREE.CanvasTexture {
@@ -211,7 +195,7 @@ export function updateDesertEnvironmentTexture(
     scale: number,
     ridgeColor: string,
     fadeColor: string,
-    phase: number,
+    layerSeed: number,
   ): void => {
     const rangeBase = horizonY + offset + amplitude * 0.58;
     const rangeFill = context.createLinearGradient(
@@ -225,14 +209,20 @@ export function updateDesertEnvironmentTexture(
     rangeFill.addColorStop(1, fadeColor);
 
     context.save();
-    context.filter = `blur(${THREE.MathUtils.lerp(1.7, 0.22, preset.scene.horizonSharpness)}px)`;
+    context.filter = `blur(${resolveMountainBlur(preset.scene.horizonSharpness)}px)`;
     context.beginPath();
     context.moveTo(0, horizonY + offset);
     for (let px = 0; px <= canvas.width; px += 1) {
       const x = px / canvas.width;
-      const scaledX = x * preset.scene.mountainScale + phase;
-      const wrapNoise = mountainNoise(scaledX, preset.scene.mountainShape, preset.scene.mountainCharacter);
-      const y = horizonY + offset - Math.abs(wrapNoise) * amplitude * scale - Math.sin(x * Math.PI) * amplitude * 0.1;
+      const ridge = sampleMountainProfile({
+        character: preset.scene.mountainCharacter,
+        layerSeed,
+        scale: preset.scene.mountainScale,
+        shape: preset.scene.mountainShape,
+        sharpness: preset.scene.horizonSharpness,
+        x,
+      });
+      const y = horizonY + offset - ridge * amplitude * scale;
       context.lineTo(px, y);
     }
     context.lineTo(canvas.width, rangeBase);

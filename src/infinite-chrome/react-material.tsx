@@ -27,7 +27,7 @@ export function useInfiniteChromeMaterials({
 
   const bundle = React.useMemo(
     () => createChromeMaterials(preset, reflectionTexture),
-    [preset.material.extrusionMode, preset.material.faceMode, reflectionTexture],
+    [preset.material.extrusionMode, reflectionTexture],
   );
 
   React.useEffect(() => {

@@ -24,7 +24,7 @@ describe("createInfiniteChromePreset", () => {
 
     expect(source).toContain("<InfiniteChromePreviewBleed");
     expect(source).toContain("texture={backdropTexture}");
-    expect(source).toContain('previewBackdrop="canvas"');
+    expect(source).toContain('previewBackdrop="external"');
     expect(source).toContain('previewVignette="external"');
     expect(source).toContain("reflectionTexture={reflectionTexture}");
   });

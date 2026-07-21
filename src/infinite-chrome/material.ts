@@ -1,5 +1,5 @@
 import * as THREE from "three/webgpu";
-import { abs, equirectUV, float, mix, normalWorld, positionLocal, reflectVector, smoothstep, texture, uniform, vec2 } from "three/tsl";
+import { abs, equirectUV, float, mix, normalWorld, positionLocal, reflectVector, smoothstep, texture, uniform, vec2, vec3 } from "three/tsl";
 
 import type { InfiniteChromePreset } from "./types";
 
@@ -8,6 +8,26 @@ export type ChromeMaterialBundle = {
   materials: [THREE.MeshPhysicalNodeMaterial, THREE.MeshPhysicalNodeMaterial];
   update: (preset: InfiniteChromePreset) => void;
 };
+
+export type FaceMaterialResponse = {
+  clearcoat: number;
+  gain: number;
+  planarMix: number;
+  roughnessScale: number;
+};
+
+export function resolveFaceMaterialResponse(
+  mode: InfiniteChromePreset["material"]["faceMode"],
+  clearcoat: number,
+): FaceMaterialResponse {
+  if (mode === "mirror") {
+    return { clearcoat: 0, gain: 2.42, planarMix: 0.995, roughnessScale: 0.62 };
+  }
+  if (mode === "clearcoat") {
+    return { clearcoat, gain: 1.74, planarMix: 0.08, roughnessScale: 1.08 };
+  }
+  return { clearcoat: clearcoat * 0.72, gain: 2.08, planarMix: 0.58, roughnessScale: 0.8 };
+}
 
 export function createChromeMaterials(
   preset: InfiniteChromePreset,
@@ -21,6 +41,11 @@ export function createChromeMaterials(
   face.iridescenceIOR = 1.45;
   face.iridescenceThicknessRange = [90, 460];
   const reflectionMipBias = uniform(0.12 + preset.material.roughness * 0.95);
+  const planarMix = uniform(0.58);
+  const responseGain = uniform(2.08);
+  const clearcoatStrength = uniform(preset.material.clearcoat * 0.72);
+  const clearcoatRoughness = uniform(Math.max(0.02, preset.material.roughness * 0.28));
+  const spectralStrength = uniform(preset.material.spectralTint);
   const physicalReflection = texture(reflectionTexture, equirectUV(reflectVector)).bias(reflectionMipBias).rgb;
   const planarProbeUv = vec2(
     positionLocal.x.mul(0.072).add(0.5).add(reflectVector.x.mul(0.16)),
@@ -28,22 +53,36 @@ export function createChromeMaterials(
   );
   const planarReflection = texture(reflectionTexture, planarProbeUv).bias(reflectionMipBias.add(0.28)).rgb;
   const frontFaceWeight = smoothstep(float(0.38), float(0.92), abs(normalWorld.z));
-  const faceReflection = preset.material.faceMode === "mirror"
-    ? mix(physicalReflection, planarReflection, frontFaceWeight.mul(0.98))
-    : preset.material.faceMode === "clearcoat"
-      ? mix(physicalReflection, planarReflection, frontFaceWeight.mul(0.24))
-      : mix(physicalReflection, planarReflection, frontFaceWeight.mul(0.9));
-  face.envNode = faceReflection.mul(preset.material.faceMode === "clearcoat" ? 1.9 : 2.35);
+  const faceReflection = mix(physicalReflection, planarReflection, frontFaceWeight.mul(planarMix));
+  const coatLobe = physicalReflection.mul(clearcoatStrength).mul(frontFaceWeight).mul(0.24);
+  const grazingBias = normalWorld.y.mul(0.5).add(0.5).clamp();
+  const spectralColor = mix(
+    vec3(1),
+    mix(vec3(1.1, 0.82, 0.7), vec3(0.72, 0.91, 1.12), grazingBias),
+    spectralStrength.mul(0.34),
+  );
+  face.envNode = faceReflection.add(coatLobe).mul(responseGain).mul(spectralColor);
+  face.clearcoatNode = clearcoatStrength;
+  face.clearcoatRoughnessNode = clearcoatRoughness;
+  face.iridescenceNode = spectralStrength.mul(0.35);
 
   const updateFace = (next: InfiniteChromePreset): void => {
+    const response = resolveFaceMaterialResponse(next.material.faceMode, next.material.clearcoat);
     face.roughness = Math.max(
       0.018,
-      next.material.roughness * (next.material.faceMode === "clearcoat" ? 1.05 : 0.72),
+      next.material.roughness * response.roughnessScale,
     );
-    face.clearcoat = next.material.faceMode === "mirror" ? 0.28 : next.material.clearcoat;
+    face.clearcoat = response.clearcoat;
     face.clearcoatRoughness = Math.max(0.02, next.material.roughness * 0.28);
-    face.iridescence = next.material.spectralTint * 0.08;
+    face.iridescence = next.material.spectralTint * 0.35;
+    face.iridescenceIOR = 1.35 + next.material.spectralTint * 0.42;
+    face.iridescenceThicknessRange = [90, 260 + next.material.spectralTint * 420];
     reflectionMipBias.value = 0.12 + next.material.roughness * 0.95;
+    planarMix.value = response.planarMix;
+    responseGain.value = response.gain;
+    clearcoatStrength.value = response.clearcoat;
+    clearcoatRoughness.value = face.clearcoatRoughness;
+    spectralStrength.value = next.material.spectralTint;
   };
 
   if (preset.material.extrusionMode === "chrome") {

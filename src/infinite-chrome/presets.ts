@@ -187,7 +187,7 @@ export const infiniteChromeDefaultPreset: InfiniteChromePreset = {
   },
   geometry: {
     bevel: 0.105,
-    bevelSegments: 5,
+    bevelSegments: 1,
     depth: 0.42,
     mode: "extruded",
     perspective: 0.2,
@@ -202,12 +202,12 @@ export const infiniteChromeDefaultPreset: InfiniteChromePreset = {
     spectralTint: 0.42,
   },
   optics: {
-    blackMist: 0.18,
-    bloom: 0.34,
+    blackMist: 0.25,
+    bloom: 0.1,
     flare: true,
     flareIntensity: 0.16,
-    grain: 0.12,
-    halation: 0.14,
+    grain: 0.2,
+    halation: 0.1,
     vignette: 0.26,
   },
 };

@@ -30,6 +30,7 @@ import {
 import {
   chromeLockupCenterX,
   createTrackedFont,
+  resolveChromeCompositionFit,
   resolveChromeLineOffset,
   resolveChromeLockupPosition,
 } from "./typography";
@@ -237,6 +238,8 @@ export function InfiniteChromeText({
   preset: injectedPreset,
   reflectionTexture: injectedReflectionTexture,
 }: InfiniteChromeTextProps): React.JSX.Element {
+  const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
+  const viewportSize = useThree((state) => state.size);
   const context = useOptionalInfiniteChrome();
   const preset = injectedPreset ?? context?.preset;
   const reflectionTexture = injectedReflectionTexture ?? context?.reflectionTexture;
@@ -291,10 +294,34 @@ export function InfiniteChromeText({
       y: resolveChromeLineOffset(index, lines.length, preset.type.lineHeight),
     };
   }), [familyScale, geometries, lines.length, preset.type.lineHeight]);
+  const compositionBounds = React.useMemo(() => layouts.reduce((bounds, layout) => {
+    const box = layout.geometry.boundingBox;
+    if (!box) return bounds;
+    bounds.minX = Math.min(bounds.minX, box.min.x * layout.scale[0]);
+    bounds.maxX = Math.max(bounds.maxX, box.max.x * layout.scale[0]);
+    bounds.minY = Math.min(bounds.minY, box.min.y * layout.scale[1] + layout.y);
+    bounds.maxY = Math.max(bounds.maxY, box.max.y * layout.scale[1] + layout.y);
+    bounds.minZ = Math.min(bounds.minZ, box.min.z * layout.scale[2]);
+    bounds.maxZ = Math.max(bounds.maxZ, box.max.z * layout.scale[2]);
+    return bounds;
+  }, {
+    maxX: Number.NEGATIVE_INFINITY,
+    maxY: Number.NEGATIVE_INFINITY,
+    maxZ: Number.NEGATIVE_INFINITY,
+    minX: Number.POSITIVE_INFINITY,
+    minY: Number.POSITIVE_INFINITY,
+    minZ: Number.POSITIVE_INFINITY,
+  }), [layouts]);
+  const compositionScale = React.useMemo(() => resolveChromeCompositionFit({
+    aspect: viewportSize.width / Math.max(viewportSize.height, 1),
+    bounds: compositionBounds,
+    cameraDistance: camera.position.distanceTo(new THREE.Vector3(chromeLockupCenterX, 0.04, 0)),
+    fovDegrees: camera.fov,
+  }), [camera, compositionBounds, viewportSize.height, viewportSize.width]);
   const glintPoints = React.useMemo(() => createEdgeGlintPoints(layouts), [layouts]);
 
   return (
-    <group position={resolveChromeLockupPosition(lines.length)}>
+    <group position={resolveChromeLockupPosition(lines.length)} scale={compositionScale}>
       {layouts.map(({ geometry, index, scale, y }) => (
         <mesh
           key={`${lines[index]}-${index}`}

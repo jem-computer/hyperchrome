@@ -180,6 +180,7 @@ export const handleInfiniteChromePanelAction: ToolcraftPanelActionHandler = asyn
 export function InfiniteChromePlayground(): React.JSX.Element {
   const { dispatch, state } = useToolcraft();
   const labRef = React.useRef<HTMLDivElement>(null);
+  const [environmentRevision, setEnvironmentRevision] = React.useState(0);
   const environmentId = stringValue(state, "scene.preset", infiniteChromeDefaultPreset.scene.preset);
   const previousEnvironmentId = React.useRef(environmentId);
 
@@ -226,6 +227,7 @@ export function InfiniteChromePlayground(): React.JSX.Element {
 
   React.useLayoutEffect(() => {
     updateDesertEnvironmentTexture(reflectionTexture, environmentPreset, true);
+    setEnvironmentRevision((revision) => revision + 1);
   }, [environmentPreset, reflectionTexture]);
 
   React.useEffect(() => () => reflectionTexture.dispose(), [reflectionTexture]);
@@ -236,7 +238,7 @@ export function InfiniteChromePlayground(): React.JSX.Element {
       <InfiniteChromePreviewBleed
         anchorRef={labRef}
         enabled={includeBackground}
-        redrawKey={`${environmentKey}:${preset.scene.backdropMode}`}
+        redrawKey={`${environmentRevision}:${preset.scene.backdropMode}`}
         texture={backdropTexture}
         vignette={preset.optics.vignette}
       />
@@ -245,7 +247,7 @@ export function InfiniteChromePlayground(): React.JSX.Element {
         className="infinite-chrome-stage"
         includeBackground={includeBackground}
         preset={preset}
-        previewBackdrop="canvas"
+        previewBackdrop="external"
         previewVignette="external"
         reflectionTexture={reflectionTexture}
         registerGlobalCapture
