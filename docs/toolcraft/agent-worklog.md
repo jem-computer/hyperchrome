@@ -10,6 +10,23 @@ Infinite Chrome is a single-artifact WebGPU-first material playground and an emb
 
 ## Decision Trail
 
+### Iteration 15: ChromeTone environment correction
+
+- Request: Correct ChromeTone so its gradients are complete Environment presets rather than a separate material layer, and restore the mountain range in the reflections.
+- Task type: Tier 3 renderer correctness, environment preset, schema, and public-library correction.
+- User-visible result: The standalone Chrome Tone section and Strength control are gone. Desert Chrome 01 and 02, Blue Sea, Pink Cloud, Blue / Red, 80s, Gold, and Hot Sunset now appear in the existing Environment picker, where each choice changes the complete reflected world while preserving its sun, stars, mountain ranges, terrain, atmosphere, and camera-responsive physical reflection.
+- Source/reference checked: The supplied regression screenshot, the decoded Photoshop base ramps, environment canvas generator, physical TSL reflection graph before Iteration 14, Environment preset dispatch path, and public R3F library boundary.
+- Reference inputs: `/var/folders/rf/7zy736290c7bgkk05dvdcm1h0000gn/T/codex-clipboard-ed56ca3b-9edc-484b-a2f7-0038638c549c.png`, the earlier ChromeTone overview images, and `CHROMETONE V2 GRADIENTS.grd`.
+- Docs/contracts read: `workflow.md`; brainstorming, writing-plans, systematic-debugging, and browser skills; runtime boundary; control selection; layout; schema; component; acceptance; renderer-technique; and both performance contracts.
+- Contract rules applied: `controls-product-coverage`, `controls-layout-heuristics`, `renderer-technique-inventory`, `acceptance-product-observable`, `performance-coverage-levels`, `persistence-policy-explicit`, and `workflow-required`.
+- Decision: Split each decoded base ramp at its authored dark/light transition into seven-sample Sky and Ground gradients, register the results as eight complete Environment presets, and restore the material graph to direct planar/equirectangular sampling of the complete reflection texture.
+- Alternatives rejected: Retaining the one-dimensional material LUT erased spatial reflection detail. Keeping a second ChromeTone panel would preserve duplicate ownership of the same reflected world. Applying the source bevel ramps separately would make faces and bevels appear to reflect different environments.
+- State/output mapping: `scene.preset` selects one of thirteen complete worlds and dispatches its sky, ground, horizon, mountain, palette, and ambient values; the retained environment canvas redraws once; the unchanged physical material samples that full texture; and legacy material-tone state is ignored.
+- Files changed: Public palette/environment data and types, physical material graph, presets and environment generator, playground schema and adapter, acceptance/performance inventories, focused tests, README, source study, correction plan, and this worklog.
+- Verification: `npm run ai:check`; 44 focused palette, environment, material, preset, library, and adapter tests; full TypeScript checking; and application plus ESM library production builds passed. The real in-app browser exposed all thirteen choices in the Environment picker with no standalone Chrome Tone section, switched Desert Chrome 01, Blue Sea, Pink Cloud, Gold, and Hot Sunset through the real controls, preserved the dark mountain layers in both the visible world and physical text reflection, changed the reflection under bounded camera orbit, and reported zero page errors. `npm run verify:quick` passed workflow skills, Toolcraft docs/integrity, all 12 localhost-port tests, and 256 source/product tests before the same 37 unrelated starter-era schema, acceptance, and performance expectations failed.
+- Skipped checks: The full performance checkpoint is not required because this deletes two material texture samples and reuses the existing fixed-size retained environment redraw path; targeted repeated preset switching covers the touched workload.
+- Risks: The eight named product looks use the decoded base ramps only. The source bevel records remain documented but unused so every surface reflects one coherent world.
+
 ### Iteration 14: ChromeTone material library
 
 - Request: Add the supplied ChromeTone V2 gradient looks to the reusable Infinite Chrome material and playground.

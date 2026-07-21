@@ -490,14 +490,6 @@ export const starterControlSectionInventory: readonly ToolcraftControlSectionInv
     targets: ["geometry.vanishingPoint"],
   },
   {
-    title: "Chrome Tone",
-    entity: "reflected color response",
-    workflowStage: "surface",
-    groupingReason: "The selected face/bevel ramp and its blend strength color-remap the same reflected material response.",
-    splitReason: "The nine-option visual picker needs a standalone grid before the compact physical material controls.",
-    targets: ["material.tonePreset", "material.toneStrength"],
-  },
-  {
     title: "Material",
     entity: "chrome surface",
     workflowStage: "surface",

@@ -1,4 +1,4 @@
-# ChromeTone V2 Gradient Study
+# ChromeTone V2 Environment Study
 
 ## Source
 
@@ -7,32 +7,30 @@
 - Parsed records: 52 gradients
 - Product reference: ChromeTone V2 overview images supplied on 2026-07-17
 
-The playground exposes a curated material library rather than all 52 internal records. The source file separates base and bevel ramps, so Infinite Chrome retains that distinction instead of flattening each look into one color gradient.
+The playground exposes a curated environment library built from the eight named base ramps in the supplied product overview. The source also contains bevel ramps, but Infinite Chrome intentionally does not apply those as a second material-color layer: bevels and faces physically reflect the same complete world, so mountain, sun, terrain, and camera-motion detail remain coherent across the mesh.
 
-## Curated material mapping
+## Curated environment mapping
 
-| Infinite Chrome tone | Face source | Bevel source |
+| Infinite Chrome environment | Photoshop base source | Horizon split |
 | --- | --- | --- |
-| Physical Reflection | Unmapped reflection | Unmapped reflection |
-| Desert Chrome 01 | `DSCT BASE [DEFAULT]` | `DSCT BEVEL DEFAULT` |
-| Desert Chrome 02 | `DESCHROME01` | `DESCHROMEBV01` |
-| Blue Sea Chrome | `DSCT BASE 07` | `DSCT BEVEL 08` |
-| Pink Cloud Chrome | `PINK CLOUD BASE` | `DSCT BEVEL 014` |
-| Blue / Red Chrome | `DSCT BASE 04` | `DSCT BEVEL 011` |
-| 80s Chrome | `WHYISEVERYTHINGCHROME - BASE` | `Chrome_Bevel_22` |
-| Gold Chrome | `DSCT BASE [GOLD]` | `DSCT BEVEL 015 [GOLD]` |
-| Hot Sunset Chrome | `SUNSET` | `DSCT BEVEL 013` |
+| Desert Chrome 01 | `DSCT BASE [DEFAULT]` | 0.601 / 0.614 |
+| Desert Chrome 02 | `DESCHROME01` | 0.601 / 0.614 |
+| Blue Sea Chrome | `DSCT BASE 07` | 0.601 / 0.614 |
+| Pink Cloud Chrome | `PINK CLOUD BASE` | 0.624 / 0.636 |
+| Blue / Red Chrome | `DSCT BASE 04` | 0.601 / 0.614 |
+| 80s Chrome | `WHYISEVERYTHINGCHROME - BASE` | 0.601 / 0.614 |
+| Gold Chrome | `DSCT BASE [GOLD]` | 0.601 / 0.614 |
+| Hot Sunset Chrome | `SUNSET` | 0.585 / 0.598 |
 
 ## Renderer interpretation
 
-Photoshop applies these ramps across the artwork's vertical field. Infinite Chrome maps the face ramp across the planar environment probe and maps the bevel ramp across the reflected skybox direction. Surface-normal weighting blends between them, so the treatment keeps its horizontal chrome bands while still reacting to camera and object movement.
+Each base ramp has a narrow authored black/white transition between its two reflected fields. Infinite Chrome splits there, reverses the tail into a tinted-sky-to-white-horizon gradient, reverses the leading segment into a black-horizon-to-colored-ground gradient, and preserves the Photoshop midpoint curve while sampling both into ordinary editable controls. The existing retained environment canvas then composes those palettes with the sun, stars, three mountain ranges, foreground terrain, and atmosphere.
 
-The extracted stop order, RGB colors, and midpoint shaping are sampled into retained 512 by 1 sRGB lookup textures. This resolution is finer than the source-position rounding used by the curated data and avoids rebuilding node materials when a tone changes. Tone Strength updates one uniform and updates to a custom tone map rewrite the two retained lookup textures in place.
+The TSL material samples that complete equirectangular texture directly. Front faces use the planar environment probe for readable horizontal vistas, angled bevels use the reflected direction, and their normal-weighted transition preserves both the mountain silhouette and view-dependent motion.
 
 ## Acceptance
 
-- Nine choices are present, including untreated Physical Reflection.
-- Every authored choice changes the live material without rebuilding geometry.
-- Face and bevel ramps remain visually distinct.
-- Physical Reflection hides Tone Strength and restores the original environment material.
-- Chrome Tone state is serializable and available through the reusable library preset.
+- Eight ChromeTone choices live in the existing Environment picker alongside the five original reflected worlds.
+- Every choice supplies editable Sky and Ground gradients and retains mountains, sun, terrain, and atmosphere.
+- The material has no ChromeTone lookup texture, palette strength, or replacement-color layer.
+- The public library exposes the decoded palette data and complete environment presets for arbitrary R3F consumers.

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import * as THREE from "three/webgpu";
 import { describe, expect, it } from "vitest";
 
@@ -16,8 +18,6 @@ describe("chrome material updates", () => {
     updated.material.roughness = 0.42;
     updated.material.clearcoat = 0.58;
     updated.material.spectralTint = 0.74;
-    updated.material.tonePreset = "pink-cloud";
-    updated.material.toneStrength = 0.64;
     updated.material.extrusionColor = "#F06A3C";
     bundle.update(updated);
 
@@ -31,5 +31,12 @@ describe("chrome material updates", () => {
 
     bundle.dispose();
     texture.dispose();
+  });
+
+  it("samples the complete reflection texture without a color replacement LUT", () => {
+    const source = readFileSync(new URL("./material.ts", import.meta.url), "utf8");
+    expect(source).toContain("face.envNode = faceReflection.mul");
+    expect(source).not.toContain("createChromeToneTexture");
+    expect(source).not.toContain("toneStrength");
   });
 });

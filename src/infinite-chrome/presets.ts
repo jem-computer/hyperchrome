@@ -1,4 +1,5 @@
-import type { ChromeGradient, InfiniteChromePreset } from "./types";
+import { createChromeToneEnvironmentGradients, infiniteChromeTonePalettes } from "./tones";
+import type { ChromeGradient, ChromeTonePaletteId, InfiniteChromePreset } from "./types";
 
 export type InfiniteChromeEnvironmentSettings = Pick<
   InfiniteChromePreset["scene"],
@@ -45,8 +46,33 @@ const gradient = (...colors: string[]): ChromeGradient => ({
   })),
 });
 
+type InfiniteChromeEnvironmentPreset = {
+  label: string;
+  settings: InfiniteChromeEnvironmentSettings;
+};
+
+const chromeToneEnvironmentPresets = Object.fromEntries(
+  (Object.keys(infiniteChromeTonePalettes) as ChromeTonePaletteId[]).map((id) => {
+    const palette = infiniteChromeTonePalettes[id];
+    const gradients = createChromeToneEnvironmentGradients(id);
+    return [id, {
+      label: palette.label,
+      settings: {
+        ambientIntensity: 0.3,
+        ...gradients,
+        horizon: 0.34,
+        horizonSharpness: 0.72,
+        mountainCharacter: 0.86,
+        mountainScale: 1.8,
+        mountainShape: "serrated" as const,
+        paletteMode: "split" as const,
+      },
+    }];
+  }),
+) as Record<ChromeTonePaletteId, InfiniteChromeEnvironmentPreset>;
+
 export const infiniteChromeEnvironmentPresets: Readonly<
-  Record<string, { label: string; settings: InfiniteChromeEnvironmentSettings }>
+  Record<string, InfiniteChromeEnvironmentPreset>
 > = {
   "high-noon": {
     label: "High Noon",
@@ -118,6 +144,7 @@ export const infiniteChromeEnvironmentPresets: Readonly<
       skyGradient: gradient("#100D31", "#3A245F", "#A64B8A", "#F2AA82"),
     },
   },
+  ...chromeToneEnvironmentPresets,
 };
 
 function cloneGradient(value: ChromeGradient): ChromeGradient {
@@ -173,8 +200,6 @@ export const infiniteChromeDefaultPreset: InfiniteChromePreset = {
     faceMode: "mixed",
     roughness: 0.12,
     spectralTint: 0.42,
-    tonePreset: "desert-chrome-01",
-    toneStrength: 0.86,
   },
   optics: {
     blackMist: 0.18,

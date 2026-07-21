@@ -1,21 +1,22 @@
 import { defineToolcraft } from "@/toolcraft/runtime";
 import {
-  infiniteChromeTonePresets,
-  type ChromeTonePresetId,
+  infiniteChromeEnvironmentPresets,
+  infiniteChromeTonePalettes,
+  type ChromeTonePaletteId,
 } from "@/infinite-chrome";
 
-function tonePreview(id: ChromeTonePresetId): string {
-  const tone = infiniteChromeTonePresets[id];
-  const stops = tone.face.map((stop) => (
-    `<stop offset="${stop.position * 100}%" stop-color="${stop.color}"/>`
+function environmentPreview(id: ChromeTonePaletteId): string {
+  const environment = infiniteChromeEnvironmentPresets[id].settings;
+  const gradientStops = (prefix: "sky" | "ground") => environment[`${prefix}Gradient`].stops.map((stop) => (
+    `<stop offset="${stop.position}" stop-color="${stop.color}" stop-opacity="${stop.opacity / 100}"/>`
   )).join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><defs><linearGradient id="tone" x1="0" y1="0" x2="0" y2="1">${stops}</linearGradient><radialGradient id="glow"><stop stop-color="#fff" stop-opacity=".2"/><stop offset="1" stop-opacity="0"/></radialGradient></defs><rect width="320" height="240" fill="#050608"/><circle cx="160" cy="120" r="126" fill="url(#glow)"/><rect x="54" y="54" width="212" height="132" rx="22" fill="url(#tone)"/><rect x="54" y="54" width="212" height="132" rx="22" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/><path d="M76 72h168" stroke="#fff" stroke-opacity=".42" stroke-width="5" stroke-linecap="round"/></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">${gradientStops("sky")}</linearGradient><linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">${gradientStops("ground")}</linearGradient><radialGradient id="sun"><stop stop-color="#fff6d6"/><stop offset="1" stop-color="#e99a5c"/></radialGradient></defs><rect width="320" height="134" fill="url(#sky)"/><rect y="134" width="320" height="106" fill="url(#ground)"/><circle cx="218" cy="93" r="28" fill="url(#sun)"/><path d="M0 149 22 116 42 141 67 99 91 143 117 121 139 149 169 104 193 141 222 116 246 150 274 109 299 140 320 121V178H0Z" fill="#09090d" fill-opacity=".88"/><path d="M0 166 31 147 55 166 82 143 112 168 143 151 176 170 207 145 240 167 271 149 320 170V193H0Z" fill="#171019" fill-opacity=".68"/></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
 
-const toneItems = (Object.keys(infiniteChromeTonePresets) as ChromeTonePresetId[]).map((id) => ({
-  alt: infiniteChromeTonePresets[id].label,
-  src: tonePreview(id),
+const chromeToneEnvironmentItems = (Object.keys(infiniteChromeTonePalettes) as ChromeTonePaletteId[]).map((id) => ({
+  alt: infiniteChromeTonePalettes[id].label,
+  src: environmentPreview(id),
   value: id,
 }));
 
@@ -147,6 +148,7 @@ export const appSchema = defineToolcraft({
                 { alt: "Blue Shift", src: "/presets/blue-shift.webp", value: "blue-shift" },
                 { alt: "Storm Front", src: "/presets/storm-front.webp", value: "storm-front" },
                 { alt: "Dusk Fade", src: "/presets/dusk-fade.webp", value: "dusk-fade" },
+                ...chromeToneEnvironmentItems,
               ],
               orderRole: "primary",
               performanceRole: "responsiveness",
@@ -364,35 +366,6 @@ export const appSchema = defineToolcraft({
               orderRole: "spatial",
               performanceRole: "responsiveness",
               performanceReason: "The vector only updates extrusion vertex deformation.",
-            },
-          },
-        },
-        {
-          title: "Chrome Tone",
-          layout: "standalone",
-          controls: {
-            tonePreset: {
-              type: "imagePicker",
-              target: "material.tonePreset",
-              label: "Tone",
-              defaultValue: "desert-chrome-01",
-              items: toneItems,
-              orderRole: "primary",
-              performanceRole: "responsiveness",
-              performanceReason: "Tone selection updates two retained one-dimensional material lookup textures.",
-            },
-            toneStrength: {
-              type: "slider",
-              target: "material.toneStrength",
-              label: "Strength",
-              defaultValue: 0.86,
-              min: 0,
-              max: 1,
-              step: 0.01,
-              visibleWhen: { target: "material.tonePreset", notEquals: "physical" },
-              orderRole: "strength",
-              performanceRole: "responsiveness",
-              performanceReason: "Tone strength is a GPU material uniform.",
             },
           },
         },

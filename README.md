@@ -70,29 +70,28 @@ function Product() {
 
 For a custom material arrangement, `useInfiniteChromeMaterials()` returns the stable `[face, extrusion]` material bundle. Continuous roughness, clearcoat, tint, and side-color changes update those objects in place.
 
-## Chrome Tone material presets
+## ChromeTone environment presets
 
-The reusable preset includes nine Chrome Tone treatments extracted from the original ChromeTone V2 Photoshop gradient library: Physical Reflection, Desert Chrome 01 and 02, Blue Sea, Pink Cloud, Blue / Red, 80s, Gold, and Hot Sunset. Each treatment carries separate face and bevel ramps, and the material samples them across the reflected vertical field so the bands remain attached to the environment response while the camera or object moves.
+The reusable library includes eight complete reflected worlds extracted from the original ChromeTone V2 Photoshop gradient library: Desert Chrome 01 and 02, Blue Sea, Pink Cloud, Blue / Red, 80s, Gold, and Hot Sunset. The decoded base ramp supplies the sky and ground palettes; Infinite Chrome adds the sun, stars, mountain ranges, terrain, and atmosphere before the physical chrome samples that complete environment.
 
 ```tsx
 import {
+  getInfiniteChromeEnvironmentPreset,
   infiniteChromeDefaultPreset,
-  infiniteChromeTonePresets,
 } from "@impeccable/infinite-chrome";
 
+const environment = getInfiniteChromeEnvironmentPreset("hot-sunset")!;
 const preset = {
   ...infiniteChromeDefaultPreset,
-  material: {
-    ...infiniteChromeDefaultPreset.material,
-    tonePreset: "hot-sunset",
-    toneStrength: 0.9,
+  scene: {
+    ...infiniteChromeDefaultPreset.scene,
+    ...environment,
+    preset: "hot-sunset",
   },
 };
-
-const goldRamp = infiniteChromeTonePresets.gold;
 ```
 
-Set `tonePreset: "physical"` for the untreated environment reflection. `toneStrength` blends a treatment back toward physical chrome, while `toneMap` accepts custom face and bevel stop arrays when a project needs its own authored ramp.
+Material settings remain physical: roughness, clearcoat, spectral tint, and extrusion treatment shape how the mesh reflects the chosen world without replacing its mountains or other spatial detail. Use `infiniteChromeTonePalettes` and `createChromeToneEnvironmentGradients()` when a host app needs the decoded palette data directly.
 
 ## Compose individual layers
 
@@ -134,8 +133,8 @@ The reflection texture and visible camera plate are deliberately separate. Passi
 - `InfiniteChromeBoundedOrbit`
 - `InfiniteChromeScene`
 - `InfiniteChromeCanvas`
-- serializable scene and Chrome Tone presets
-- low-level environment, tone-texture, and material factories
+- serializable scene and ChromeTone environment presets
+- low-level environment, palette, and material factories
 
 ## Playground development
 

@@ -1,5 +1,6 @@
 import * as THREE from "three/webgpu";
 
+import { infiniteChromeTonePalettes } from "./tones";
 import type { ChromeGradient, InfiniteChromePreset } from "./types";
 
 function parseStopPosition(value: string): number {
@@ -22,6 +23,28 @@ function addGradientStops(gradient: CanvasGradient, value: ChromeGradient): void
 
 function colorWithAlpha(hex: string | undefined, alpha: number, fallback: string): string {
   const color = new THREE.Color(hex ?? fallback);
+  return `rgba(${Math.round(color.r * 255)}, ${Math.round(color.g * 255)}, ${Math.round(color.b * 255)}, ${alpha})`;
+}
+
+function darkestGradientColor(value: ChromeGradient, fallback: string): string {
+  let darkest = new THREE.Color(fallback);
+  let darkestLuminance = Number.POSITIVE_INFINITY;
+  for (const stop of value.stops) {
+    const color = new THREE.Color(stop.color);
+    const luminance = color.r * 0.2126 + color.g * 0.7152 + color.b * 0.0722;
+    if (luminance >= darkestLuminance) continue;
+    darkest = color;
+    darkestLuminance = luminance;
+  }
+  return `#${darkest.getHexString()}`;
+}
+
+function shadedColorWithAlpha(
+  hex: string,
+  shade: number,
+  alpha: number,
+): string {
+  const color = new THREE.Color(hex).multiplyScalar(shade);
   return `rgba(${Math.round(color.r * 255)}, ${Math.round(color.g * 255)}, ${Math.round(color.b * 255)}, ${alpha})`;
 }
 
@@ -222,6 +245,11 @@ export function updateDesertEnvironmentTexture(
 
   const skyStops = preset.scene.skyGradient.stops;
   const groundStops = preset.scene.groundGradient.stops;
+  const isChromeToneEnvironment = preset.scene.preset in infiniteChromeTonePalettes;
+  const chromeToneMountainColor = darkestGradientColor(
+    preset.scene.groundGradient,
+    "#120C08",
+  );
   drawRange(
     20,
     0.72,
@@ -232,15 +260,23 @@ export function updateDesertEnvironmentTexture(
   drawRange(
     34,
     1.04,
-    colorWithAlpha(groundStops[Math.min(1, Math.max(0, groundStops.length - 1))]?.color, 0.94, "#5B3517"),
-    colorWithAlpha(groundStops[Math.min(1, Math.max(0, groundStops.length - 1))]?.color, 0, "#5B3517"),
+    isChromeToneEnvironment
+      ? shadedColorWithAlpha(chromeToneMountainColor, 0.34, 0.94)
+      : colorWithAlpha(groundStops[Math.min(1, Math.max(0, groundStops.length - 1))]?.color, 0.94, "#5B3517"),
+    isChromeToneEnvironment
+      ? shadedColorWithAlpha(chromeToneMountainColor, 0.34, 0)
+      : colorWithAlpha(groundStops[Math.min(1, Math.max(0, groundStops.length - 1))]?.color, 0, "#5B3517"),
     0,
   );
   drawRange(
     58,
     0.64,
-    colorWithAlpha(groundStops[0]?.color, 0.9, "#120C08"),
-    colorWithAlpha(groundStops[0]?.color, 0, "#120C08"),
+    isChromeToneEnvironment
+      ? shadedColorWithAlpha(chromeToneMountainColor, 0.18, 0.9)
+      : colorWithAlpha(groundStops[0]?.color, 0.9, "#120C08"),
+    isChromeToneEnvironment
+      ? shadedColorWithAlpha(chromeToneMountainColor, 0.18, 0)
+      : colorWithAlpha(groundStops[0]?.color, 0, "#120C08"),
     0.41,
   );
 
@@ -272,7 +308,7 @@ export function updateDesertEnvironmentTexture(
     "dusk-fade": "rgba(183, 51, 255, 0.05)",
   };
   context.globalCompositeOperation = "color";
-  context.fillStyle = atmosphereTints[preset.scene.preset] ?? atmosphereTints["dusk-fade"];
+  context.fillStyle = atmosphereTints[preset.scene.preset] ?? "rgba(255, 255, 255, 0)";
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.globalCompositeOperation = "source-over";
 
