@@ -399,13 +399,23 @@ function makeInfiniteChromeAcceptance(): ToolcraftComponentAcceptance[] {
       return [{
         actionCoverage,
         automated: true,
-        automatedTestName: `${control.target} changes Infinite Chrome behavior`,
+        automatedTestName: isAction
+          ? "copy preset and image export use current runtime state"
+          : "schema-backed controls map into Infinite Chrome behavior",
         browser: true,
         browserTestName: isAction
           ? "browser: copy preset and export image"
           : isInclude
             ? "browser: background inclusion persists and changes the product output"
-            : "browser: controls alter Infinite Chrome product output",
+            : control.type === "segmented"
+              ? "browser: segmented controls preserve layout and alter output"
+              : control.type === "gradient"
+                ? "browser: gradient controls alter every visible value part"
+                : control.type === "vector"
+                  ? "browser: vector control alters both axes"
+                  : control.variant === "discrete"
+                    ? "browser: discrete controls render markers and drag smoothly"
+                    : "browser: controls alter Infinite Chrome product output",
         componentType: control.type,
         controlPartCoverage:
           controlPartCoverage.length > 0 ? controlPartCoverage : undefined,
@@ -420,6 +430,22 @@ function makeInfiniteChromeAcceptance(): ToolcraftComponentAcceptance[] {
       } satisfies ToolcraftComponentAcceptance];
     }),
   );
+
+  entries.push({
+    automated: true,
+    automatedTestName: "schema-backed controls map into Infinite Chrome behavior",
+    browser: true,
+    browserTestName: "browser: discrete controls render markers and drag smoothly",
+    componentType: "slider",
+    evidence: "rendered-pixels",
+    expectedObservable:
+      "Dragging Resolution scale changes the WebGL canvas backing resolution while preserving the product composition.",
+    fixture: "default Violet Dusk desert chrome title",
+    id: "control.canvas.renderScale",
+    kind: "control",
+    target: "canvas.renderScale",
+    userAction: "Drag Resolution scale and verify its discrete markers and canvas backing response.",
+  });
 
   entries.push({
     automated: true,

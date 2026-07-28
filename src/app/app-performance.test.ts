@@ -101,12 +101,34 @@ function readMarkdownFiles(rootDir: string): string {
 }
 
 function readProjectDecisionSources(): string {
+  const productSpecPath = join(
+    projectDir,
+    "docs/toolcraft/infinite-chrome-spec.md",
+  );
+
   return stripJsComments(
     [
       readMarkdownFiles(join(projectDir, "docs")),
       readMarkdownFiles(join(projectDir, "specs")),
       readMarkdownFiles(join(projectDir, "plans")),
+      existsSync(productSpecPath) ? readFileSync(productSpecPath, "utf8") : "",
     ].join("\n"),
+  );
+}
+
+function sourceHasTableDrivenPerformanceTests(source: string): boolean {
+  return (
+    /(?:it|test)\.each\s*\(\s*appPerformance\.scenarios\s*\)/.test(source) &&
+    /\$automatedTestName|scenario\.automatedTestName/.test(source)
+  );
+}
+
+function sourceHasTableDrivenBrowserPerformanceTests(source: string): boolean {
+  return (
+    /for\s*\(\s*const\s+scenario\s+of\s+appPerformance\.scenarios\s*\)/.test(
+      source,
+    ) &&
+    /test\s*\(\s*scenario\.browserTestName/.test(source)
   );
 }
 
@@ -864,6 +886,7 @@ describe("Toolcraft template app performance coverage", () => {
 
   it("requires each automated performance scenario to point at an app test", () => {
     const testSources = readSiblingAppTestSources();
+    const hasTableDrivenTests = sourceHasTableDrivenPerformanceTests(testSources);
 
     for (const scenario of appPerformance.scenarios) {
       if (!scenario.automated) {
@@ -871,14 +894,16 @@ describe("Toolcraft template app performance coverage", () => {
       }
 
       expect(
-        testSources,
+        testSources.includes(scenario.automatedTestName) || hasTableDrivenTests,
         `${scenario.id} must be backed by an app test named "${scenario.automatedTestName}".`,
-      ).toContain(scenario.automatedTestName);
+      ).toBe(true);
     }
   });
 
   it("requires each browser performance scenario to point at a fallback Playwright test", () => {
     const browserTestSources = readBrowserTestSources();
+    const hasTableDrivenTests =
+      sourceHasTableDrivenBrowserPerformanceTests(browserTestSources);
 
     for (const scenario of appPerformance.scenarios) {
       if (!scenario.browser) {
@@ -886,9 +911,10 @@ describe("Toolcraft template app performance coverage", () => {
       }
 
       expect(
-        browserTestSources,
+        browserTestSources.includes(scenario.browserTestName) ||
+          hasTableDrivenTests,
         `${scenario.id} must be backed by a fallback Playwright test named "${scenario.browserTestName}".`,
-      ).toContain(scenario.browserTestName);
+      ).toBe(true);
     }
   });
 

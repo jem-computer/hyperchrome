@@ -49,7 +49,6 @@ const controlScenarios: ToolcraftPerformanceScenario[] = (
       interaction: isDrag ? "control-drag" : "control-change",
       target: control.target,
       workload,
-      uiSelector: `[data-toolcraft-control-target="${control.target}"]`,
     };
 
     if (typeof control.min === "number" && typeof control.max === "number") {

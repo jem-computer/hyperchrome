@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FontLoader } from "three/addons/loaders/FontLoader.js";
 
-import gentilisBold from "../../public/fonts/gentilis_bold.typeface.json";
+import gentilisBold from "../../public/fonts/gentilis_bold.typeface.json" with { type: "json" };
 
 import {
   chromeLockupCenterX,

@@ -1,14 +1,14 @@
 import { FontLoader, type Font } from "three/addons/loaders/FontLoader.js";
 
-import gentilisBold from "../../public/fonts/gentilis_bold.typeface.json";
-import helvetikerBold from "../../public/fonts/helvetiker_bold.typeface.json";
-import optimerBold from "../../public/fonts/optimer_bold.typeface.json";
-import alfaSlabOne from "./fonts/alfa_slab_one_regular.typeface.json";
-import archivoBlack from "./fonts/archivo_black_regular.typeface.json";
-import audiowide from "./fonts/audiowide_regular.typeface.json";
-import bungee from "./fonts/bungee_regular.typeface.json";
-import titanOne from "./fonts/titan_one_regular.typeface.json";
-import ultra from "./fonts/ultra_regular.typeface.json";
+import gentilisBold from "../../public/fonts/gentilis_bold.typeface.json" with { type: "json" };
+import helvetikerBold from "../../public/fonts/helvetiker_bold.typeface.json" with { type: "json" };
+import optimerBold from "../../public/fonts/optimer_bold.typeface.json" with { type: "json" };
+import alfaSlabOne from "./fonts/alfa_slab_one_regular.typeface.json" with { type: "json" };
+import archivoBlack from "./fonts/archivo_black_regular.typeface.json" with { type: "json" };
+import audiowide from "./fonts/audiowide_regular.typeface.json" with { type: "json" };
+import bungee from "./fonts/bungee_regular.typeface.json" with { type: "json" };
+import titanOne from "./fonts/titan_one_regular.typeface.json" with { type: "json" };
+import ultra from "./fonts/ultra_regular.typeface.json" with { type: "json" };
 
 export type InfiniteChromeTypefaceId =
   | "alfa-slab"

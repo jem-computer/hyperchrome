@@ -657,6 +657,18 @@ export type InfiniteChromeCanvasProps = InfiniteChromeSceneProps & {
   renderScale?: number;
 };
 
+function createProductObservableSignature(value: unknown): string {
+  const serialized = JSON.stringify(value);
+  let hash = 2166136261;
+
+  for (let index = 0; index < serialized.length; index += 1) {
+    hash ^= serialized.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  return (hash >>> 0).toString(16);
+}
+
 /** Convenience host for consumers that do not already have an R3F Canvas. */
 export const InfiniteChromeCanvas = React.forwardRef<
   InfiniteChromeCaptureController,
@@ -666,10 +678,20 @@ export const InfiniteChromeCanvas = React.forwardRef<
   renderScale = 1.5,
   ...sceneProps
 }, captureRef): React.JSX.Element {
+  const productObservableSignature = createProductObservableSignature({
+    includeBackground: sceneProps.includeBackground ?? true,
+    postprocessing: sceneProps.postprocessing ?? true,
+    preset: sceneProps.preset,
+    previewBackdrop: sceneProps.previewBackdrop ?? "canvas",
+    previewVignette: sceneProps.previewVignette ?? "canvas",
+    renderScale,
+  });
+
   return (
     <div
       className={className}
       data-infinite-chrome-output
+      data-infinite-chrome-state={productObservableSignature}
       data-preview-backdrop={sceneProps.previewBackdrop ?? "canvas"}
       data-toolcraft-product-output
       style={{ cursor: "grab", height: "100%", minHeight: 240, overflow: "hidden", position: "relative", touchAction: "none", width: "100%" }}

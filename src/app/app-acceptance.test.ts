@@ -22,7 +22,7 @@ import {
   starterControlSectionInventory,
   appProductReadiness,
   appTransferMode,
-  validateToolcraftAcceptanceCoverage,
+  validateToolcraftAcceptanceCoverage as validateProductAcceptanceCoverage,
 } from "./app-acceptance";
 import { appSchema } from "./app-schema";
 
@@ -290,6 +290,65 @@ function makeControlAcceptance(
     target,
     userAction: `Change ${target}.`,
   };
+}
+
+function getControlTargets(schema: ResolvedToolcraftAppSchema): string[] {
+  return (schema.panels.controls?.sections ?? [])
+    .filter((section) => section.title !== "Setup")
+    .flatMap((section) =>
+      Object.values(section.controls)
+        .filter(
+          (control) =>
+            control.type !== "panelActions" &&
+            control.type !== "settingsTransfer",
+        )
+        .map((control) => control.target),
+    )
+    .sort();
+}
+
+function schemaUsesProductControlSections(
+  schema: ResolvedToolcraftAppSchema,
+): boolean {
+  return JSON.stringify(getControlTargets(schema)) ===
+    JSON.stringify(getControlTargets(appSchema));
+}
+
+function createFixtureControlSectionInventory(
+  schema: ResolvedToolcraftAppSchema,
+) {
+  return (schema.panels.controls?.sections ?? [])
+    .filter((section) => section.title !== "Setup")
+    .map((section, index) => ({
+      entity: `fixture-${index}`,
+      groupingReason: `${section.title ?? "Fixture"} controls exercise one validator fixture.`,
+      targets: Object.values(section.controls)
+        .filter(
+          (control) =>
+            control.type !== "panelActions" &&
+            control.type !== "settingsTransfer",
+        )
+        .map((control) => control.target),
+      title: section.title ?? `Fixture ${index + 1}`,
+    }))
+    .filter((entry) => entry.targets.length > 0);
+}
+
+function validateToolcraftAcceptanceCoverage(
+  schema: ResolvedToolcraftAppSchema = appSchema,
+  acceptance: readonly ToolcraftComponentAcceptance[] =
+    schema === appSchema ? appAcceptance : [],
+  transferMode: ToolcraftTransferMode = appTransferMode,
+  sectionInventory = schemaUsesProductControlSections(schema)
+    ? starterControlSectionInventory
+    : createFixtureControlSectionInventory(schema),
+): string[] {
+  return validateProductAcceptanceCoverage(
+    schema,
+    acceptance,
+    transferMode,
+    sectionInventory,
+  );
 }
 
 function makeReferenceFeatureInventory(
@@ -1781,7 +1840,6 @@ describe("Toolcraft template app acceptance coverage", () => {
 
     expect(
       validateToolcraftAcceptanceCoverage(intrinsicUploadSchema, [
-        ...appAcceptance,
         {
           automated: true,
           automatedTestName: "media viewer uses uploaded natural dimensions",
@@ -3144,7 +3202,21 @@ describe("Toolcraft template app acceptance coverage", () => {
   });
 
   it("publishes control order targets for app schema tests", () => {
-    expect(getToolcraftControlOrderTargets(appSchema)).toEqual([]);
+    const targets = getToolcraftControlOrderTargets(appSchema);
+
+    expect(targets).toEqual(
+      expect.arrayContaining([
+        "type.content",
+        "scene.preset",
+        "geometry.mode",
+        "material.faceMode",
+        "material.surfaceMode",
+        "optics.bloom",
+        "export.includeBackground",
+        "export.image.resolution",
+      ]),
+    );
+    expect(new Set(targets).size).toBe(targets.length);
   });
 
   it("defaults generated apps to new Toolcraft assembly mode", () => {

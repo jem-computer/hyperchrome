@@ -59,11 +59,21 @@ function toolcraftServerIdentityPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
+const config = {
   plugins: [toolcraftServerIdentityPlugin(), tailwindcss(), react()],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
-});
+  test: {
+    exclude: [
+      "**/.claude/worktrees/**",
+      "**/.git/worktrees/**",
+      "**/dist/**",
+      "**/node_modules/**",
+    ],
+  },
+};
+
+export default defineConfig(config);

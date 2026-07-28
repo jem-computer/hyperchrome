@@ -4,11 +4,11 @@ import { appPerformance } from "./app-performance";
 import { appSchema } from "./app-schema";
 
 describe("appSchema", () => {
-  it("publishes the base Toolcraft template app contract for AI assembly", () => {
+  it("publishes the Infinite Chrome Toolcraft product contract", () => {
     expect(appSchema.canvas.draggable).toBe(false);
     expect(appSchema.canvas.enabled).toBe(true);
     expect(appSchema.canvas.sizing).toEqual({ mode: "editable-output" });
-    expect(appSchema.canvas.upload).toBe(true);
+    expect(appSchema.canvas.upload).toBe(false);
     expect(appSchema.panels.controls?.sections[0]?.title).toBe("Setup");
     expect(appSchema.panels.controls?.sections[0]?.controls.settingsTransfer).toMatchObject({
       target: "runtime.settingsTransfer",
@@ -28,10 +28,15 @@ describe("appSchema", () => {
     });
     expect(appSchema.panels.layers).toBeUndefined();
     expect(appSchema.panels.timeline).toBeUndefined();
+    expect(appSchema.persistence).toMatchObject({
+      key: "toolcraft:infinite-chrome:state:v8",
+      storage: "localStorage",
+      version: 8,
+    });
     expect(appSchema.toolbar).toEqual({
       history: true,
       radar: true,
-      theme: true,
+      theme: false,
       zoom: true,
     });
     expect(appSchema.assembly.components).toEqual([
@@ -41,14 +46,16 @@ describe("appSchema", () => {
     ]);
     expect(appSchema.assembly.capabilities).toEqual(
       expect.arrayContaining([
-        "canvas.draggable",
         "canvas.editableSize",
-        "canvas.upload",
+        "canvas.renderScale",
         "controls.defaults",
         "controls.panel",
+        "history.undoRedo",
+        "panels.doubleClickReset",
+        "panels.draggable",
+        "panels.snap",
         "toolbar.history",
         "toolbar.radar",
-        "toolbar.theme",
         "toolbar.zoom",
       ]),
     );
@@ -58,38 +65,60 @@ describe("appSchema", () => {
       expect.arrayContaining([
         "canvas.center",
         "canvas.setSize",
-        "canvas.setViewport",
         "canvas.zoomIn",
+        "canvas.zoomOut",
+        "canvas.zoomReset",
         "controls.reset",
+        "controls.resetTargets",
         "controls.setValue",
+        "history.redo",
         "history.undo",
-        "media.delete",
-        "media.import",
       ]),
     );
+    expect(appSchema.assembly.capabilities).not.toContain("canvas.upload");
     expect(appSchema.assembly.commands).not.toContain("timeline.setCurrentTime");
   });
 
-  it("starts with runtime setup but without product-specific panels or controls", () => {
-    const productSections =
-      appSchema.panels.controls?.sections.filter((section) => section.title !== "Setup") ??
-      [];
-
-    expect(appSchema.panels.controls?.sections[0]?.title).toBe("Setup");
-    expect(productSections).toEqual([]);
+  it("publishes the current product control sections", () => {
+    expect(
+      appSchema.panels.controls?.sections.map((section) => section.title),
+    ).toEqual([
+      "Setup",
+      "Typography",
+      "Environment",
+      "Mountain Range",
+      "Camera Plate",
+      "Geometry",
+      "Vanishing Point",
+      "Material",
+      "Surface",
+      "Optics",
+      "Background",
+      "Image Export",
+      "Export",
+    ]);
     expect(appSchema.panels.layers).toBeUndefined();
     expect(appSchema.panels.timeline).toBeUndefined();
   });
 
-  it("does not imply timeline behavior before a product needs it", () => {
+  it("keeps the still-image product free of timeline behavior", () => {
     expect(appSchema.assembly.capabilities).not.toContain("timeline.playback");
     expect(appSchema.assembly.capabilities).not.toContain("timeline.keyframes");
     expect(appSchema.assembly.commands).not.toContain("timeline.toggleControlKeyframes");
     expect(appSchema.assembly.commands).not.toContain("timeline.moveKeyframe");
   });
 
-  it("keeps starter performance empty until the generated product adds controls", () => {
-    expect(appPerformance.scenarios).toEqual([]);
-    expect(appPerformance.workloadTargets).toEqual([]);
+  it("publishes product-specific workload and renderer performance coverage", () => {
+    expect(appPerformance.usesCustomRenderer).toBe(true);
+    expect(appPerformance.rendererStrategy).toBe("webgpu");
+    expect(appPerformance.scenarios.length).toBeGreaterThan(40);
+    expect(appPerformance.workloadTargets).toEqual(
+      expect.arrayContaining([
+        "type.tracking",
+        "geometry.bevel",
+        "material.surfaceScale",
+        "export.image.resolution",
+      ]),
+    );
   });
 });
